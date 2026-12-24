@@ -47,3 +47,12 @@ PRIZES=1 SIEGES=1 PERKS=1 node matrix.cjs vinculos.jsonl
 | Salvamento | Três espaços, cópia e cancelamento, exportação, leitura e importação |
 
 Os ensaios foram executados em etapas. O Chromium usou telas e toque emulados. Os testes de rotas preparam progresso para verificar transições. O teste de interface prepara os vínculos e o último encontro para verificar o casamento e o epílogo. O percurso completo de combate usa o simulador acima. Os scripts e as instruções ficam no [guia do projeto](README.md).
+
+## Verificação em tempo real
+
+- A primeira missão foi concluída com as nove classes pelos controles da interface. Cada partida começou no menu, recrutou Lia e Bento, fez os quatro giros iniciais e terminou com dez fichas após os seis postos. O teste recarregou a página para conferir o salvamento.
+- O modo Marcha registrou 36 postos em seis missões de teste, uma por reino. O teste preparou o grupo e reduziu a vida do herói a cada posto para conferir o limite de três ervas e a opção sem cura automática.
+- Uma compilação intermediária ficou em execução por 110 minutos e 9 segundos. Foram 134 vitórias com 134 salvamentos conferidos, 13 intervalos entre quadros acima de 150 ms, zero travamentos detectados e zero erros de JavaScript.
+- A edição portátil final foi testada por 25 minutos e 2 segundos em uma sessão contínua separada. Foram 28 vitórias com 28 salvamentos conferidos, quatro intervalos entre quadros acima de 150 ms, zero travamentos detectados e zero erros de JavaScript. O teste alternou regiões, técnicas e formações. As duas sessões ocorreram parcialmente em paralelo.
+
+O arquivo portátil gerado por `node build.cjs` tem 6.551.099 bytes e SHA-256 `41879a686f41d2cab10a5da01fb13ebd98ec6986eea6d4f77781deb87aab49d5`.
