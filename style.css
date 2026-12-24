@@ -1221,3 +1221,42 @@ nav button {
   margin: 0;
   border-radius: 6px;
 }
+
+.codexBook {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 72px;
+  flex: none;
+  color: #ffdf86;
+  background:
+    linear-gradient(105deg, #ffffff28, transparent 55%, #0004), var(--cloth);
+  border: 1px solid #ffd485;
+  border-left: 6px double #d9ac59;
+  border-bottom: 4px double #e2cc98;
+  border-radius: 4px 8px 8px 5px;
+  box-shadow: 0 5px 10px #0005;
+  transform: rotate(-5deg);
+}
+.codexBook i {
+  font: 25px Georgia;
+  width: 30px;
+  line-height: 30px;
+  text-align: center;
+  border: 1px solid #f2d379;
+  border-radius: 50%;
+}
+#spell {
+  background: linear-gradient(#553576, #271a40);
+  color: #f6dbff;
+  border-color: #c594ff;
+}
+.arena .actions:has(#spell) button:first-of-type {
+  grid-column: auto;
+}
+@media (min-width: 781px) and (min-height: 541px) {
+  .actions:has(#spell) button {
+    padding: 5px 7px;
+    font-size: 12px;
+  }
+}

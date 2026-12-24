@@ -90,6 +90,9 @@ function openShop(r, kind) {
         )
         .join('') +
       '</div><hr>' +
+      eye('Livraria') +
+      volumeCard(2 * r + kind, true) +
+      '<hr>' +
       stockView(r, kind),
     btn('Voltar ao campo', 'explore(' + r + ')') + btn('Roleta', 'camp(10)'),
   )

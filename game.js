@@ -22,6 +22,26 @@ function note(t) {
   timeout = setTimeout(() => ($('notice').textContent = ''), 2700)
 }
 function save() {
+  const unlocked = milestones(s)
+  if (unlocked.length > 2)
+    note(
+      '✦ ' +
+        unlocked.length +
+        ' novas conquistas. Veja seus títulos e livros em Conquistas.',
+    )
+  else if (unlocked.length)
+    note(
+      '✦ ' +
+        unlocked
+          .map(
+            (i) =>
+              feats[i][0] +
+              (feats[i][6] === undefined
+                ? ''
+                : ' • Livro ' + volumes[feats[i][6]][0]),
+          )
+          .join(' · '),
+    )
   try {
     localStorage.setItem(slot, JSON.stringify(s))
   } catch {
@@ -258,6 +278,8 @@ const tabs = [
   'Roleta',
   'Coleção',
   'Bestiário',
+  'Livros',
+  'Conquistas',
 ]
 function camp(tab = 0) {
   music(tab === 4 ? 'hearth' : 'tide')
@@ -272,6 +294,7 @@ function camp(tab = 0) {
       pic(s.c) +
         '<div><strong>' +
         s.name +
+        (s.library.title < 0 ? '' : ' · ♛ ' + feats[s.library.title][1]) +
         '</strong><br>' +
         c[0] +
         ' • Nv. ' +
@@ -289,7 +312,16 @@ function camp(tab = 0) {
     ) +
     '</header><nav>' +
     tabs
-      .map((t, i) => btn(t, 'camp(' + i + ')', tab === i ? 'on' : ''))
+      .map((t, i) =>
+        btn(
+          t +
+            (i === 14 && tab !== 14 && s.library.unread.length
+              ? ' ✦ ' + s.library.unread.length
+              : ''),
+          'camp(' + i + ')',
+          tab === i ? 'on' : '',
+        ),
+      )
       .join('') +
     '</nav>'
   page(
@@ -308,6 +340,8 @@ function camp(tab = 0) {
         roulette,
         collection,
         bestiary,
+        spellShelf,
+        honors,
       ][tab](m),
   )
 }
@@ -614,6 +648,10 @@ function talents() {
             ' · Escolha uma técnica abaixo para voltar à classe.',
         )
       : '') +
+    btn(
+      s.library.book < 0 ? 'Abrir livros' : 'F • ' + volumes[s.library.book][0],
+      'camp(13)',
+    ) +
     charms() +
     card(
       eye('Habilidade ativa • R') +
@@ -806,7 +844,7 @@ function options() {
       btn(soundText(), 'toggleMusic()', 'sound') +
       '<label> Volume <input aria-label="Volume" type="range" min="0" max="1" step="0.05" value="' +
       volume +
-      '" oninput="loudness(this.value)"></label><h3>Como jogar</h3><p>WASD ou setas para andar. Segure Espaço para atacar o alvo mais próximo ao alcance. Q usa a técnica, E a especial, R usa a habilidade escolhida em Talentos, G apara com uma janela de 0,42 s, Shift esquiva, H consome uma erva, Esc pausa. No celular use o controle circular e os botões.</p><p>Auto ou T automatiza a movimentação e os ataques até o fim do posto. Você controla as ervas e pode mover o personagem a qualquer momento. Desvie das áreas vermelhas. Ande sobre as ervas amarelas para coletar. Nos postos de defesa, mantenha os inimigos fora dos círculos. O jogo salva ao terminar cada posto. Sair no meio reinicia o posto.</p>' +
+      '" oninput="loudness(this.value)"></label><h3>Como jogar</h3><p>WASD ou setas para andar. Segure Espaço para atacar o alvo mais próximo ao alcance. Q usa a técnica, E a especial, R usa a habilidade escolhida em Talentos. F lança o livro equipado durante a batalha, G apara com uma janela de 0,42 s, Shift esquiva, H consome uma erva, Esc pausa. No celular use o controle circular e os botões.</p><p>Auto ou T automatiza a movimentação e os ataques até o fim do posto. Você controla as ervas e pode mover o personagem a qualquer momento. Desvie das áreas vermelhas. Ande sobre as ervas amarelas para coletar. Nos postos de defesa, mantenha os inimigos fora dos círculos. O jogo salva ao terminar cada posto. Sair no meio reinicia o posto.</p>' +
       row(
         btn('Exportar partida', 'backup()', 'primary') +
           btn('Importar', "$('file').click()") +
@@ -870,7 +908,16 @@ function play(hunt, duo = false, marchState = null) {
       )
       .join('') +
     '<button id="zoom" onclick="toggleLens()"></button></div><div id="lensBox"><canvas id="world" width="1080" height="760"></canvas><canvas id="radar" aria-hidden="true" width="216" height="152"></canvas></div><div class="actions"><div id="stick"><i></i></div>' +
-    ['attack', 'q', 'e', 'art', 'guard', 'dash', 'h']
+    [
+      'attack',
+      'q',
+      'e',
+      'art',
+      'guard',
+      'dash',
+      'h',
+      ...(s.library.book >= 0 ? ['spell'] : []),
+    ]
       .map(
         (k, i) =>
           '<button class="' +
@@ -888,6 +935,7 @@ function play(hunt, duo = false, marchState = null) {
             'Aparar',
             'Esquiva',
             'Curar',
+            volumes[s.library.book]?.[0],
           ][i] +
           '</button>',
       )
@@ -993,6 +1041,9 @@ function hud() {
     ['guard', 'G • Aparar', b.guardCd],
     ['dash', 'Shift • Esquiva', p.dash],
     ['h', 'H • Curar', p.pot],
+    ...(s.library.book >= 0
+      ? [['spell', 'F • ' + volumes[s.library.book][0], b.bookCd]]
+      : []),
   ]) {
     const el = $(k)
     const compact = innerHeight <= 540 || innerWidth < 640
@@ -1003,6 +1054,7 @@ function hud() {
       guard: 'Aparar',
       dash: 'Esquiva',
       h: 'Curar',
+      spell: volumes[s.library.book]?.[0],
     }
     el.textContent =
       cd > 0 ? Math.ceil(cd) + ' s' : compact ? brief[k] : labelText
@@ -1020,6 +1072,13 @@ function pause(intro = false) {
   el.innerHTML =
     '<div class="panel">' +
     eye(b.m.title) +
+    (s.library.book < 0
+      ? ''
+      : '<p>F • ' +
+        volumes[s.library.book][0] +
+        ' — ' +
+        volumes[s.library.book][3] +
+        '</p>') +
     '<h2>' +
     (intro ? 'Primeira batalha' : 'Pausa') +
     '</h2><p>' +
@@ -1085,10 +1144,11 @@ function frame(now) {
     q: keys.q,
     e: keys.e,
     art: keys.r,
+    spell: keys.f,
     guard: keys.g,
     h: keys.h,
   }
-  for (let k in touch) if (touch[k] || queued[k]) input[k] = true
+  for (let k in input) if (touch[k] || queued[k]) input[k] = true
   if (dt > 0) queued = {}
   assist(s, b, input)
   const autoHerb =
@@ -1137,7 +1197,11 @@ function frame(now) {
         '<p>' +
         (won
           ? 'Neste posto você recebeu ' +
-            (22 + b.m.r * 4 + (s.post ? 0 : 85) + (owns(s, 11) ? 30 : 0)) +
+            (22 +
+              b.m.r * 4 +
+              (s.post ? 0 : 85) +
+              (owns(s, 11) ? 30 : 0) +
+              (hasTitle(s, 3) ? 15 : 0)) +
             ' de ouro e ' +
             (s.post ? 45 : 145) +
             ' de experiência e ' +
@@ -1183,6 +1247,7 @@ window.addEventListener('keydown', (e) => {
   if (!active) return
   const k = e.key.toLowerCase()
   if (k === 't' && !e.repeat) togglePilot()
+  if (!e.repeat && k === 'f') queued.spell = true
   keys[k] = true
   if (k.startsWith('arrow') || k === ' ') e.preventDefault()
 })

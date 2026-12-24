@@ -137,7 +137,7 @@ function finish(s) {
     turnWorld(s)
   }
   s.post++
-  s.gold += 22 + m.r * 4 + (owns(s, 11) ? 30 : 0)
+  s.gold += (hasTitle(s, 3) ? 15 : 0) + 22 + m.r * 4 + (owns(s, 11) ? 30 : 0)
   if (s.fortune) s.fortune.tokens += s.post === posts ? 5 : 1
   s.xp += 45
   if (s.post === posts) {
@@ -166,6 +166,7 @@ function battle(s, regionMission = missionId(s)) {
     guard: 0,
     guardCd: 0,
     artCd: 0,
+    bookCd: 0,
     fury: 0,
     chain: 0,
     chainTime: 0,
@@ -221,6 +222,8 @@ function battle(s, regionMission = missionId(s)) {
   b.party.push(hero(-1, s.c, 540, 495))
   s.team.forEach((i, k) => b.party.push(hero(i, cast[i][1], 465 + k * 75, 560)))
   b.p = b.party[0]
+  if (hasTitle(s, 0)) b.p.hp = b.p.max = Math.round(b.p.max * 1.1)
+  if (hasTitle(s, 5)) for (const h of b.party) h.inv = 3
   if (owns(s, 9)) b.p.inv = 6
   const angle = rand() * 6.28
   b.nodes = Array.from({ length: 3 }, (_, i) => ({
@@ -605,7 +608,8 @@ function step(s, b, input, dt) {
       2.6 -
       0.17 * s.skills[4] -
       (owns(s, 2) ? 0.55 : 0) -
-      (s.charm === 1 ? 0.35 : 0)
+      (s.charm === 1 ? 0.35 : 0) -
+      (hasTitle(s, 2) ? 0.3 : 0)
     p.inv = Math.max(0.48, p.inv)
     for (let j = 0; j < 10; j++) {
       flash(b, p, '#afffff', 12)
@@ -698,10 +702,12 @@ function step(s, b, input, dt) {
           ? 40 *
             (1 + 0.04 * s.gear + 0.07 * s.skills[0] + (owns(s, 1) ? 0.22 : 0))
           : 16 + s.stories[a.id] * 1.5)
+      if (main && hasTitle(s, 1)) dmg *= 1.1
       if (b.rand() < 0.1) dmg *= 1.65
       if (main) {
         if (owns(s, 5)) p.hp = Math.min(p.max, p.hp + p.max * 0.012)
         b.chain++
+        if (s.library) s.library.combo = Math.max(s.library.combo, b.chain)
         b.chainTime = 1.65
         if (b.chain % 4 === 0) {
           dmg *= 1.24
@@ -793,6 +799,7 @@ function step(s, b, input, dt) {
       if (dist(z, a) < z.r && a.inv <= 0) {
         if (a === p && b.guard > 0) {
           cue(b, 'parry')
+          if (s.library) s.library.parries++
           p.inv = 0.55
           b.guard = 0
           b.artCd = Math.max(0, b.artCd - 3)
@@ -942,6 +949,7 @@ function migrateWorld(s) {
   s.trace ??= -1
   s.plan ??= 0
   initFortune(s)
+  initLibrary(s)
   initNews(s)
   return s
 }
@@ -1159,6 +1167,8 @@ function tactics(s, b, input, dt) {
   b.guardCd -= dt
   b.fury -= dt
   b.artCd -= dt
+  b.bookCd -= dt
+  if (input.spell && s.library?.book >= 0 && b.bookCd <= 0) castVolume(s, b)
   b.chainTime -= dt
   if (b.chainTime <= 0) b.chain = 0
   if (input.guard && b.guardCd <= 0) {
@@ -1299,6 +1309,13 @@ function assist(s, b, input) {
     input.e = true
     input.q = true
     input.art = true
+    const book = s.library?.book
+    if (book >= 0)
+      input.spell = [0, 10, 16].includes(book)
+        ? b.party.some((a) => a.hp < a.max * 0.67)
+        : book === 12
+          ? b.artCd > 1 || p.e > 1
+          : true
   }
 }
 

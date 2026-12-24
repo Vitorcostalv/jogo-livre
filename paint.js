@@ -541,6 +541,7 @@ function render(canvas, s, b) {
       person(a, now, a === b.p)
     }
   }
+  if (b.rune) drawRune(b)
   for (let f of b.fx) {
     g.globalAlpha = limit(f.t * 4, 0, 1)
     if (f.to) {
@@ -747,4 +748,42 @@ function beastSprite(a, t) {
       big ? 16 : 12,
     )
   }
+}
+
+function drawRune(b) {
+  const { i, x, y, start } = b.rune,
+    u = (b.elapsed - start) / 0.75
+  if (u >= 1) {
+    b.rune = null
+    return
+  }
+  const color = [
+    '#99ffc9',
+    '#74e7ff',
+    '#ffad5c',
+    '#caf6ff',
+    '#ed9fff',
+    '#fff2a0',
+    '#ffca65',
+  ][Math.min(6, Math.floor(i / 2))]
+  const count = 5 + (i % 5)
+  g.save()
+  g.globalAlpha = 0.84 * (1 - u)
+  g.translate(x, y - 12)
+  g.rotate((i % 2 ? 1 : -1) * u * 1.8)
+  const radius = 60 + 85 * Math.sqrt(u)
+  g.strokeStyle = color
+  g.lineWidth = 3
+  g.beginPath()
+  g.arc(0, 0, radius, 0, 2 * Math.PI)
+  g.stroke()
+  for (let k = 0; k < count; k++) {
+    const a = (k * Math.PI * 2) / count,
+      theta = a + (4 * Math.PI) / count
+    const px = Math.cos(a) * radius,
+      py = Math.sin(a) * radius
+    line(px, py, Math.cos(theta) * radius, Math.sin(theta) * radius, color, 2)
+    oval(px, py, 6, 6, '#fff9e6')
+  }
+  g.restore()
 }

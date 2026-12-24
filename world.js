@@ -1,6 +1,7 @@
 // Atlas e persistência das seis frentes de campanha.
 function validateWorld(a) {
   validateFortune(a)
+  validateLibrary(a)
   if (
     !Array.isArray(a.trails) ||
     a.trails.length !== cast.length ||

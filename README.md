@@ -136,3 +136,22 @@ Os arquivos world.js, house.js e media.js cuidam dos campos, do mapa, da casa, d
 - `PRIZES=1 SIEGES=1 node matrix.cjs travessias.jsonl` testa as nove classes em cada plano. Com `PERKS=1`, equipa também as recompensas pessoais de Lia, Bento e Íris e troca os poderes procurados na roleta.
 - `python siege_test.py 18` alterna escolta e sabotagem nos seis reinos. `python march_test.py 6` testa a marcha em uma missão por reino, reduzindo a vida no início de cada posto para testar o limite de cura.
 - `python trails_test.py 48` percorre as duas escolhas de cada aliado pelo minimapa com equipe preparada. `python camera_test.py` testa toque, foco e rotação de tela. `python slots_test.py` testa separação de saves e cancelamento de cópia.
+
+## Livros e conquistas
+
+Na aba **Livros**, vá direto à banca que vende o manual. Há um por loja, totalizando 12 volumes entre 45 e 550 de ouro. A compra ensina a habilidade permanentemente. Equipe um volume por vez e use **F** em combate ou o botão violeta no celular. A recarga é independente de R. No campo e em casa, F continua sendo o comando de interação.
+
+As 24 conquistas liberam títulos. Escolha um em **Conquistas** para receber o bônus indicado. Seis delas também ensinam livros lendários automaticamente.
+
+| Livro | Como aprender |
+| --- | --- |
+| Tempo roubado | Aparar cinco golpes |
+| Poço de estrelas | Resolver três ruínas |
+| Rugido ancestral | Vencer uma caçada individual |
+| Pacto dos dois | Vencer uma caçada em dupla |
+| Fio da vida | Concluir três trilhas pessoais |
+| Maré absoluta | Resolver os seis decretos |
+
+Partidas antigas recebem conquistas pelos dados já presentes no save. Aparos, maior sequência e usos de livros começam a contar nesta edição. Use **Opções → Exportar partida** na versão anterior e **Importar partida** na nova.
+
+Os testes adicionais são `node books_test.cjs` e `python books_ui.py`. O relatório de duração em TESTES.md é da edição anterior à inclusão de livros e títulos.

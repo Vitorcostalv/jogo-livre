@@ -1,5 +1,12 @@
 const fs = require('node:fs')
-const source = ['lore.js', 'engine.js', 'fortune.js', 'world.js', 'ruins.js']
+const source = [
+  'lore.js',
+  'grimoires.js',
+  'engine.js',
+  'fortune.js',
+  'world.js',
+  'ruins.js',
+]
   .map((f) => fs.readFileSync(f, 'utf8'))
   .join('\n')
 Function(
