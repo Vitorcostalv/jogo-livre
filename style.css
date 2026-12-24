@@ -1082,3 +1082,82 @@ nav button {
     padding: 7px 9px;
   }
 }
+
+#lensBox {
+  display: contents;
+}
+#squad,
+#radar {
+  display: none;
+}
+@media (max-width: 640px) and (min-height: 650px) and (orientation: portrait) {
+  .arena {
+    justify-content: center;
+    gap: 5px;
+  }
+  #squad {
+    display: flex;
+    align-items: center;
+    justify-content: space-evenly;
+    width: 100%;
+    gap: 4px;
+    padding: 3px 5px;
+    font-size: 11px;
+  }
+  #squad .unit {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex: 1;
+    min-width: 0;
+  }
+  #squad .unit > div {
+    flex: 1;
+    white-space: nowrap;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #squad .unit.down {
+    opacity: 0.48;
+  }
+  #squad .pic {
+    width: clamp(20px, 7vw, 34px);
+    height: clamp(20px, 7vw, 34px);
+    flex-shrink: 0;
+  }
+  #squad .meter {
+    height: 4px;
+    margin: 4px 0;
+  }
+  #zoom {
+    font-size: 11px;
+    padding: 6px;
+    min-height: 35px;
+  }
+  #lensBox.close {
+    display: block;
+    overflow: hidden;
+    width: 100vw;
+    position: relative;
+  }
+  #lensBox.close #world {
+    height: min(calc(100dvh - 260px), 155vw);
+    width: auto;
+    min-width: 100%;
+    max-width: none;
+    will-change: transform;
+  }
+  #lensBox.close #radar {
+    position: absolute;
+    right: 4px;
+    top: 4px;
+    width: 21vw;
+    height: auto;
+    display: block;
+    border: 1px solid #d6bc86ad;
+    border-radius: 4px;
+    pointer-events: none;
+    opacity: 0.87;
+  }
+}

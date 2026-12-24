@@ -1,6 +1,11 @@
 const $ = (id) => document.getElementById(id),
   app = $('app'),
-  slot = 'seis-mares-v1'
+  slots = ['seis-mares-v1', 'seis-mares-v1-b', 'seis-mares-v1-c']
+let slot = slots[0]
+try {
+  const lastSlot = localStorage.getItem('mares-selected')
+  if (slots.includes(lastSlot)) slot = lastSlot
+} catch {}
 let s,
   b,
   active = false,
@@ -40,6 +45,7 @@ function parse(raw) {
   if (
     !a ||
     a.version !== 1 ||
+    !Number.isInteger(a.c) ||
     !classes[a.c] ||
     a.n > goal ||
     a.post >= posts ||
@@ -95,6 +101,14 @@ function parse(raw) {
     )
   )
     throw Error()
+  if (
+    a.memories.some((v) => v > 2) ||
+    a.gear > 20 ||
+    a.armor > 20 ||
+    a.choices.length > 6 ||
+    new Set(a.met).size !== a.met.length
+  )
+    throw Error()
   a.name = clean(a.name)
   return a
 }
@@ -110,7 +124,7 @@ function backup() {
 $('file').onchange = async (e) => {
   try {
     let data = parse(await e.target.files[0].text())
-    if (!s || confirm('Substituir a partida atual pela importada?')) {
+    if (replaceGame('importar esta partida')) {
       s = data
       camp()
     }
@@ -170,6 +184,7 @@ function title() {
     '<h1>As Seis<span>Marés</span></h1><div class="ornament">✦</div><div class="stack">' +
     (s ? btn('Continuar • Nv. ' + s.level, 'camp()', 'primary') : '') +
     btn('Nova jornada', 'create(0)', s ? '' : 'primary') +
+    btn('Partidas • Espaço ' + (slots.indexOf(slot) + 1), 'saveList()') +
     btn('Importar partida', "$('file').click()") +
     btn('Ver abertura', 'intro(true)') +
     btn(soundText(), 'toggleMusic()', 'sound') +
@@ -216,7 +231,7 @@ function create(i) {
   )
 }
 function begin() {
-  if (s && !confirm('Iniciar de novo e substituir a partida salva?')) return
+  if (!replaceGame('iniciar uma nova jornada')) return
   s = migrateWorld(start(selected, clean($('name').value)))
   save()
   intro()
@@ -339,6 +354,7 @@ function journey(m) {
             .join(' · '),
         ),
     ) +
+    (!complete ? planPanel(m) : '') +
     (s.rumors.some(Boolean)
       ? btn(
           'Notícias • ' + s.rumors.filter(Boolean).length + ' pedidos de ajuda',
@@ -356,9 +372,11 @@ function journey(m) {
           : '<p>' +
             tasks[m.type] +
             ' e vença ' +
-            (s.n
-              ? 'seis ondas. Após a terceira, o objetivo pode mudar.'
-              : 'três ondas em cada posto.') +
+            (hasSiege(s, m)
+              ? 'nove ondas. A travessia começa na quarta onda.'
+              : s.n
+                ? 'seis ondas. Após a terceira, o objetivo pode mudar.'
+                : 'três ondas em cada posto.') +
             '</p>' +
             meter(s.post / posts) +
             '<small>' +
@@ -428,6 +446,7 @@ function roster() {
                     (has && !inTeam && s.team.length === 3),
                 ) +
                 btn('Conversar', 'talk(' + i + ')', '', !has) +
+                (has ? trailAction(i) : '') +
                 '</div>'
               : i < 9
                 ? '<small>Chega após a missão ' + joins[i] + '.</small>'
@@ -770,6 +789,7 @@ function ending() {
           '</p>',
       )
       .join('') +
+      passageEnd() +
       (s.spouse >= 0
         ? '<p>' +
           cast[s.spouse][0] +
@@ -788,6 +808,7 @@ function options() {
       row(
         btn('Exportar partida', 'backup()', 'primary') +
           btn('Importar', "$('file').click()") +
+          btn('Trocar partida', 'saveList()') +
           btn('Tela inicial', 'title()'),
       ),
   )
@@ -801,16 +822,23 @@ function release() {
 function togglePilot() {
   if (!b || b.end) return
   b.pilot = !b.pilot
+  if (!b.pilot) b.march = null
   const el = $('pilot')
   el.setAttribute('aria-pressed', String(b.pilot))
   el.textContent = b.pilot ? 'Auto ✓' : 'Auto'
   note(
     b.pilot
-      ? 'Assistência ativa. A cura com ervas continua manual.'
+      ? b.march
+        ? 'Marcha até o fim da missão. Desligue Auto para interromper.'
+        : 'Assistência ativa. A cura com ervas continua manual.'
       : 'Controle manual',
   )
 }
-function play(hunt, duo = false) {
+function march(limit) {
+  if (s.n >= goal || pendingCrown(s)) return
+  play(undefined, false, { left: limit, from: s.post, used: 0 })
+}
+function play(hunt, duo = false, marchState = null) {
   music('tide')
   $('notice').textContent = ''
   if (s.n >= goal && hunt === undefined) return ending()
@@ -825,7 +853,21 @@ function play(hunt, duo = false) {
     '<div class="arena"><div class="hud"><div id="health"></div><div id="status"></div>' +
     '<button id="pilot" aria-pressed="false" onclick="togglePilot()">Auto</button>' +
     btn('Ⅱ Pausa', 'pause()') +
-    '</div><canvas id="world" width="1080" height="760"></canvas><div class="actions"><div id="stick"><i></i></div>' +
+    '</div><div id="squad">' +
+    b.party
+      .slice(1)
+      .map(
+        (a, i) =>
+          '<div class="unit">' +
+          face(a.id) +
+          '<div>' +
+          cast[a.id][0] +
+          '<div class="meter"><i id="ally' +
+          i +
+          '"></i></div></div></div>',
+      )
+      .join('') +
+    '<button id="zoom" onclick="toggleLens()"></button></div><div id="lensBox"><canvas id="world" width="1080" height="760"></canvas><canvas id="radar" aria-hidden="true" width="216" height="152"></canvas></div><div class="actions"><div id="stick"><i></i></div>' +
     ['attack', 'q', 'e', 'art', 'guard', 'dash', 'h']
       .map(
         (k, i) =>
@@ -849,6 +891,7 @@ function play(hunt, duo = false) {
       )
       .join('') +
     '</div></div>'
+  cameraMode()
   for (let el of app.querySelectorAll('[data-key]')) {
     const key = el.dataset.key
     el.onpointerdown = (e) => {
@@ -893,6 +936,10 @@ function play(hunt, duo = false) {
     stick = [0, 0]
     pad.firstChild.style.transform = ''
   }
+  if (marchState) {
+    b.march = marchState
+    togglePilot()
+  }
   render($('world'), s, b)
   hud()
   if (hunt !== undefined) resume()
@@ -903,6 +950,11 @@ function play(hunt, duo = false) {
 function hud() {
   const p = b.p,
     c = classes[p.c]
+  b.party.slice(1).forEach((a, i) => {
+    const bar = $('ally' + i)
+    bar.style.width = limit((100 * a.hp) / a.max, 0, 100) + '%'
+    bar.closest('.unit').classList.toggle('down', a.hp <= 0)
+  })
   $('health').innerHTML =
     '♥ ' +
     Math.ceil(p.hp) +
@@ -915,8 +967,15 @@ function hud() {
       : ' · Posto ' + (s.post + 1) + '/' + posts) +
     meter(p.hp / p.max)
   $('status').textContent =
-    (b.duo ? 'Dupla' : b.hunt !== undefined ? 'Caçada' : tasks[b.type]) +
+    (b.crossing
+      ? planNames[b.plan]
+      : b.duo
+        ? 'Dupla'
+        : b.hunt !== undefined
+          ? 'Caçada'
+          : tasks[b.type]) +
     ([3, 5].includes(b.type) ? '' : ' ' + b.done + '/3') +
+    (b.march ? ' · Marcha ' + (s.post + 1) + '/6' : '') +
     ' · Onda ' +
     b.wave +
     '/' +
@@ -975,6 +1034,7 @@ function pause(intro = false) {
     ' Vença também as ' +
     b.maxWaves +
     ' ondas.</p><p>' +
+    (b.maxWaves === 9 ? planTips[b.plan] + '</p><p>' : '') +
     conditions[b.m.r].join(' • ') +
     (b.hunt === undefined
       ? ''
@@ -985,7 +1045,13 @@ function pause(intro = false) {
       .filter((e) => e.role !== undefined)
       .map((e) => '</p><p>' + tacticsBook[e.role].join(' • '))
       .join('') +
-    '</p><p>Auto ou T ativa a assistência neste posto. A cura com ervas continua manual. Toque num inimigo para focá-lo. G apara o ataque e R usa o talento ativo. Ande com WASD ou o controle circular. Segure Atacar ou Espaço para acertar o inimigo mais próximo. Saia das áreas vermelhas antes que explodam.</p><p><b>Q • ' +
+    '</p><p>' +
+    (b.march
+      ? 'Marcha • ' +
+        b.march.left +
+        ' usos automáticos de erva restantes. Desligue Auto para parar a marcha.'
+      : 'Auto ou T ativa a assistência neste posto. A cura com ervas continua manual.') +
+    ' Toque num inimigo para focá-lo. G apara o ataque e R usa o talento ativo. Ande com WASD ou o controle circular. Segure Atacar ou Espaço para acertar o inimigo mais próximo. Saia das áreas vermelhas antes que explodam.</p><p><b>Q • ' +
     classes[s.c][5] +
     '</b> — ' +
     classes[s.c][7] +
@@ -1023,8 +1089,20 @@ function frame(now) {
   for (let k in touch) if (touch[k] || queued[k]) input[k] = true
   if (dt > 0) queued = {}
   assist(s, b, input)
+  const autoHerb =
+    b.march?.left > 0 &&
+    !input.h &&
+    b.p.hp < b.p.max * 0.35 &&
+    b.p.pot <= 0 &&
+    s.herb > 0
+  if (autoHerb) input.h = true
+  const previousDose = b.p.pot
   for (let i = 0; i < Math.ceil(dt / 0.02); i++)
     step(s, b, input, dt / Math.ceil(dt / 0.02))
+  if (autoHerb && previousDose <= 0 && b.p.pot > 0) {
+    b.march.left--
+    b.march.used++
+  }
   render($('world'), s, b)
   if (Math.floor(b.elapsed * 10) !== Math.floor((b.elapsed - dt) * 10)) hud()
   if (b.end) {
@@ -1034,6 +1112,12 @@ function frame(now) {
     if (b.end === 'won') save()
     if (pendingCrown(s)) return decision()
     const won = b.end === 'won'
+    if (b.march && won && s.post > 0) {
+      const state = b.march
+      play(undefined, false, state)
+      if (document.hidden && active) pause()
+      return
+    }
     dialog(
       b.m.title,
       won
@@ -1041,9 +1125,16 @@ function frame(now) {
           ? 'Posto conquistado'
           : 'Missão concluída'
         : 'O grupo recuou',
-      '<p>' +
+      (b.march
+        ? '<p>Marcha • ' +
+          ((s.post || (won ? posts : 0)) - b.march.from) +
+          ' postos conquistados. Ervas usadas automaticamente • ' +
+          b.march.used +
+          '.</p>'
+        : '') +
+        '<p>' +
         (won
-          ? 'Você recebeu ' +
+          ? 'Neste posto você recebeu ' +
             (22 + b.m.r * 4 + (s.post ? 0 : 85) + (owns(s, 11) ? 30 : 0)) +
             ' de ouro e ' +
             (s.post ? 45 : 145) +
@@ -1051,13 +1142,28 @@ function frame(now) {
             (s.post ? '1 ficha.' : '5 fichas.')
           : 'O posto continua nas mãos do inimigo. Experimente recrutar aliados e melhorar seus talentos.') +
         '</p><p>' +
+        (won && b.maxWaves === 9
+          ? '<em>' +
+            passageLetters[b.m.r][b.plan] +
+            '</em> ' +
+            (b.plan ? '+32 de ouro.' : '+2 ervas e 1 de prestígio.') +
+            '</p><p>'
+          : '') +
         (won && !s.post
           ? '<strong>' +
             discovery(s.lastPage) +
             '</strong></p><p>' +
             mission(missionId(s)).story
           : won
-            ? 'A seguir • ' + stages[s.post] + ' — ' + tasks[b.m.type]
+            ? 'A seguir • ' +
+              stages[s.post] +
+              ' — ' +
+              tasks[b.m.type] +
+              (hasSiege(s, b.m)
+                ? '. Travessia • ' +
+                  planNames[s.plan] +
+                  '. Para alterar o plano, volte ao acampamento.'
+                : '')
             : tips[b.type]) +
         '</p>',
       btn(won ? 'Avançar' : 'Tentar de novo', 'play()', 'primary') +
@@ -1148,4 +1254,232 @@ function royalIntro() {
     ) +
     '</div>'
   app.appendChild(el)
+}
+
+const planTips = [
+  'Guie o carro até os três abrigos em ordem. Siga a linha dourada e espere pelo carro dentro de cada círculo. Inimigos próximos atrasam a caravana. Cada parada cura o grupo. Vitória • duas ervas e um de prestígio.',
+  'Ataque os três faróis de cristal. Cada explosão paralisa e fere os inimigos próximos. A guilda paga mais 32 moedas pela missão.',
+]
+function planPanel(m) {
+  const [a, b] = s.paths[m.r]
+  return card(
+    eye(
+      (hasSiege(s, m) ? 'Neste posto' : 'Plano para as próximas travessias') +
+        ' • ' +
+        m.land[0],
+    ) +
+      '<h3>' +
+      m.area +
+      '</h3><p>' +
+      passageHooks[m.r][m.ch] +
+      '</p>' +
+      row(
+        planNames
+          .map((t, i) =>
+            btn(t, 's.plan=' + i + ';camp()', s.plan === i ? 'on' : ''),
+          )
+          .join(''),
+      ) +
+      '<p>' +
+      planTips[s.plan] +
+      '</p><small>Caravanas • ' +
+      a +
+      ' · Sabotagens • ' +
+      b +
+      '</small>',
+  )
+}
+function passageEnd() {
+  const results = s.paths
+    .map(([a, b], i) =>
+      a + b === 0
+        ? ''
+        : '<p><b>' +
+          realms[i][0] +
+          '</b> · ' +
+          passageLetters[i][a >= b ? 0 : 1] +
+          '</p>',
+    )
+    .join('')
+  return results ? '<h3>Cartas da estrada</h3>' + results : ''
+}
+
+let closeView = true
+try {
+  closeView = localStorage.getItem('mares-camera') !== 'wide'
+} catch {}
+function toggleLens() {
+  closeView = !closeView
+  try {
+    localStorage.setItem('mares-camera', closeView ? 'close' : 'wide')
+  } catch {}
+  cameraMode()
+}
+function cameraMode() {
+  const box = $('lensBox')
+  if (!box) return
+  box.classList.toggle('close', closeView)
+  $('zoom').textContent = closeView ? 'Ver tudo' : 'Aproximar'
+  $('zoom').setAttribute('aria-pressed', String(closeView))
+  if (b) followLens(b)
+}
+window.addEventListener('resize', cameraMode)
+function followLens(b) {
+  const canvas = $('world')
+  if (!canvas) return
+  if (
+    !closeView ||
+    innerWidth > 640 ||
+    innerHeight < 650 ||
+    innerWidth > innerHeight
+  ) {
+    if (canvas.style.transform) canvas.style.transform = ''
+    return
+  }
+  const w = canvas.clientWidth,
+    screen = $('lensBox').clientWidth
+  const left = limit(
+    (w * b.p.x) / 1080 - screen / 2,
+    0,
+    Math.max(0, w - screen),
+  )
+  canvas.style.transform = 'translateX(' + -Math.round(left) + 'px)'
+  const map = $('radar').getContext('2d')
+  map.fillStyle = '#071624ee'
+  map.fillRect(0, 0, 216, 152)
+  map.strokeStyle = '#fff5c18c'
+  map.lineWidth = 2
+  map.strokeRect((216 * left) / w, 1, (216 * screen) / w, 150)
+  function marker(a, size, color) {
+    map.fillStyle = color
+    map.fillRect(a.x / 5 - size / 2, a.y / 5 - size / 2, size, size)
+  }
+  if (![3, 5].includes(b.type))
+    for (let a of b.nodes) if (!a.open) marker(a, 10, '#ffd97a')
+  for (let e of b.enemies)
+    marker(e, e.boss ? 13 : 8, e === b.lock ? '#ff7bdf' : '#ff655c')
+  for (let a of b.party) if (a.hp > 0) marker(a, 7, '#67ddd9')
+  marker(b.p, 11, '#ffffff')
+}
+
+function replaceGame(action) {
+  let used = !!s
+  try {
+    used = used || !!localStorage.getItem(slot)
+  } catch {}
+  return (
+    !used ||
+    confirm(
+      'Substituir a partida do espaço ' +
+        (slots.indexOf(slot) + 1) +
+        ' para ' +
+        action +
+        '?',
+    )
+  )
+}
+function saveList() {
+  let body = ''
+  try {
+    body = slots
+      .map((id, i) => {
+        const raw = localStorage.getItem(id)
+        let state,
+          corrupt = false
+        try {
+          if (raw) state = parse(raw)
+        } catch {
+          corrupt = true
+        }
+        const label = state
+          ? row(
+              pic(state.c) +
+                '<div><b>' +
+                state.name +
+                '</b><br>' +
+                classes[state.c][0] +
+                ' • Nv. ' +
+                state.level +
+                '</div>',
+            ) +
+            '<p>' +
+            realms[state.where][0] +
+            ' · ' +
+            state.n +
+            ' de 216 missões · ' +
+            Math.floor(state.time / 60) +
+            ' min · ' +
+            state.fortune.tokens +
+            ' fichas</p>'
+          : corrupt
+            ? '<p>Não foi possível ler a partida. O original continua salvo.</p>'
+            : '<p>Espaço livre</p>'
+        return card(
+          eye('Espaço ' + (i + 1) + (id === slot ? ' • atual' : '')) +
+            label +
+            row(
+              btn(
+                state ? 'Carregar' : 'Selecionar',
+                'selectGame(' + i + ')',
+                'primary',
+              ) +
+                (s && id !== slot
+                  ? btn('Copiar atual aqui', 'copyGame(' + i + ')')
+                  : ''),
+            ),
+        )
+      })
+      .join('')
+  } catch {
+    return note('Sem acesso ao armazenamento. Use Exportar partida.')
+  }
+  page(
+    '<header><h2>Partidas</h2>' +
+      btn('Voltar', 'title()') +
+      '</header><p>Escolha um espaço livre para criar outro herói. O jogo lembra o último espaço acessado neste navegador. Exporte uma cópia antes de trocar de aparelho ou de arquivo.</p><div class="stack">' +
+      body +
+      '</div>',
+  )
+}
+function selectGame(i) {
+  const key = slots[i]
+  if (!key) return
+  let next
+  try {
+    const raw = localStorage.getItem(key)
+    if (raw)
+      try {
+        next = parse(raw)
+      } catch {
+        note(
+          'Partida ilegível. Importe uma cópia válida ou escolha outro espaço.',
+        )
+      }
+    localStorage.setItem('mares-selected', key)
+  } catch {
+    return note('Não foi possível trocar de espaço.')
+  }
+  slot = key
+  s = next
+  if (s) camp()
+  else title()
+}
+function copyGame(i) {
+  if (!s || !slots[i] || slots[i] === slot) return
+  try {
+    if (
+      localStorage.getItem(slots[i]) &&
+      !confirm(
+        'Substituir a partida do espaço ' +
+          (i + 1) +
+          ' por uma cópia da atual?',
+      )
+    )
+      return
+    localStorage.setItem(slots[i], JSON.stringify(s))
+    saveList()
+    note('Cópia guardada no espaço ' + (i + 1) + '.')
+  } catch {
+    note('Falha ao copiar. Exporte a partida.')
+  }
 }

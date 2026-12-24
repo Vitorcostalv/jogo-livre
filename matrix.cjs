@@ -5,7 +5,11 @@ const output = process.argv[2] || 'matrix.jsonl'
 const from = Date.now()
 let count = 0,
   failed = 0
-const variants = process.env.PRIZES ? [0, 1, 2, 3, 4, 5] : [0, 1]
+const variants = process.env.SIEGES
+  ? [0, 1]
+  : process.env.PRIZES
+    ? [0, 1, 2, 3, 4, 5]
+    : [0, 1]
 for (let mode of variants)
   for (let stance of process.env.PRIZES ? [mode % 3] : [0, 1, 2])
     for (let c of [2, 1, 0, 3, 4, 5, 6, 7, 8]) {
@@ -15,7 +19,14 @@ for (let mode of variants)
       const env = {
         ...process.env,
         CLASS: String(c),
-        ART: String(mode),
+        PLAN: process.env.SIEGES ? String(mode) : '0',
+        ART: String(
+          process.env.PERKS
+            ? [3, 5][mode]
+            : process.env.SIEGES && mode
+              ? 2
+              : mode,
+        ),
         STANCE: String(stance),
         DT: String(1 / 60),
       }
@@ -31,6 +42,8 @@ for (let mode of variants)
         c,
         mode,
         stance,
+        ability: Number(env.ART),
+        plan: Number(env.PLAN),
         passed,
         seconds,
         elapsed: (Date.now() - stamp) / 1000,

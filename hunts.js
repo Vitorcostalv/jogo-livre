@@ -180,17 +180,26 @@ function huntStart(s, r, duo = false) {
   b.maxWaves = 3
   return b
 }
-function huntWave(s, b) {
-  const r = b.hunt,
-    n = b.wave
-  const count = n === 1 ? 4 : n === 2 ? 5 : 3
+function huntWave(s, b, crossing = false) {
+  const r = crossing ? b.m.r : b.hunt,
+    n = crossing ? b.wave - 3 : b.wave
+  const count = crossing ? 6 : n === 1 ? 4 : n === 2 ? 5 : 3
   for (let i = 0; i < count; i++) {
-    const boss = n === 3 && (!i || (b.duo && i === 1))
+    const boss = !crossing && n === 3 && (!i || (b.duo && i === 1))
     const a = (i * 6.283) / count + 1.74 * n
     const species = boss ? (i ? partner(r) : r) : i === 0 ? r : (r + i + n) % 6
     const kind = boss ? 6 + species : [2, 4, 3, 1, 4, 5][species]
     const max = Math.round(
-      power(s) * (boss ? (b.duo ? 2100 : 1850) : n === 1 ? 165 : 218),
+      power(s) *
+        (crossing
+          ? 230 + 25 * n
+          : boss
+            ? b.duo
+              ? 2100
+              : 1850
+            : n === 1
+              ? 165
+              : 218),
     )
     const e = {
       x: 540 + Math.cos(a) * 425,

@@ -1,6 +1,27 @@
 // Atlas e persistência das seis frentes de campanha.
 function validateWorld(a) {
   validateFortune(a)
+  if (
+    !Array.isArray(a.trails) ||
+    a.trails.length !== cast.length ||
+    !a.trails.every((v) => Number.isInteger(v) && v >= 0 && v <= 3) ||
+    !Number.isInteger(a.trace) ||
+    a.trace < -1 ||
+    a.trace >= cast.length
+  )
+    throw Error('Pista inválida')
+  if (
+    ![0, 1].includes(a.plan) ||
+    !Array.isArray(a.paths) ||
+    a.paths.length !== 6 ||
+    !a.paths.every(
+      (v) =>
+        Array.isArray(v) &&
+        v.length === 2 &&
+        v.every((n) => Number.isInteger(n) && n >= 0 && n <= 54),
+    )
+  )
+    throw Error('Cerco inválido')
   const valid = (v, max) => Number.isInteger(v) && v >= 0 && v <= max
   const list = (v, max) => Array.isArray(v) && v.every((i) => valid(i, max))
   const unique = (v) => new Set(v).size === v.length
@@ -160,6 +181,16 @@ function ordersPanel() {
     ) +
     '<hr>' +
     card(
+      eye('Pilotar até o fim da missão') +
+        '<p>O grupo assume os postos restantes da missão atual com o plano escolhido na Jornada. Para na derrota, na conclusão ou quando você desliga Auto. Você decide nos palácios. O jogo pausa se a janela perder o foco.</p>' +
+        '<p>O grupo só usa ervas se você escolher a segunda opção. Nesse caso usa até três no total, quando sua vida cai abaixo de 35%.</p>' +
+        row(
+          btn('Marchar sem cura automática', 'march(0)', '', s.n >= goal) +
+            btn('Marchar com até 3 ervas', 'march(3)', 'primary', s.n >= goal),
+        ),
+    ) +
+    '<hr>' +
+    card(
       eye('Especialistas inimigos') +
         tacticsBook
           .map(([title, tip]) => '<p><b>' + title + '</b> · ' + tip + '</p>')
@@ -256,6 +287,7 @@ function explore(r) {
     { x: 320, y: 1020, type: 'well' },
     { x: 1270, y: 350, type: 'lodge' },
   ]
+  addTrail(r, places)
   origins.forEach((u, j) => {
     if (u === r)
       places.push({
@@ -300,6 +332,9 @@ function explore(r) {
       eye(realms[r][0] + ' • Exploração') +
       '<h3>' +
       fieldNames[r] +
+      (places.some((a) => a.type === 'trace')
+        ? ' • ' + cast[s.trace][0] + ' • siga o ponto rosa'
+        : '') +
       '</h3></div>' +
       btn('Sair do campo', 'leaveField()') +
       '</header><div class="view"><canvas width="960" height="560" id="field"></canvas></div><div class="hudfield">' +
@@ -470,6 +505,14 @@ function drawField(f) {
       )
       tag = cast[a.id][0] + (s.met.includes(a.id) ? ' ✓' : ' +')
     }
+    if (a.type === 'trace') {
+      tag = 'Pista • ' + cast[a.id][0]
+      for (let j = 0; j < 9; j++) {
+        let ang = j * 0.698 + t
+        oval(x + Math.sin(ang) * 25, y + Math.cos(ang) * 8, 3, 3, '#ff9bcb')
+      }
+      label('✦', x, y - 12 + Math.sin(t * 3) * 6, '#ff9bcb', 34)
+    }
     if (a.type === 'chest') {
       rect(x - 19, y - 28, 38, 28, '#5f351f')
       rect(x - 19, y - 17, 38, 5, '#ffca61')
@@ -515,17 +558,19 @@ function drawField(f) {
       14 + a.y * 0.076,
       6,
       6,
-      a.type === 'hunt'
-        ? '#ff4433'
-        : a.type === 'vendor'
-          ? '#6baaff'
-          : a.type === 'ruin'
-            ? '#d986ff'
-            : a.type === 'npc'
-              ? '#a0ffda'
-              : a.type === 'chest'
-                ? '#ffba53'
-                : '#ccd5f5',
+      a.type === 'trace'
+        ? '#ff79bb'
+        : a.type === 'hunt'
+          ? '#ff4433'
+          : a.type === 'vendor'
+            ? '#6baaff'
+            : a.type === 'ruin'
+              ? '#d986ff'
+              : a.type === 'npc'
+                ? '#a0ffda'
+                : a.type === 'chest'
+                  ? '#ffba53'
+                  : '#ccd5f5',
     )
   rect(799 + f.x * 0.077, 13 + f.y * 0.076, 8, 8, '#fff')
   const closest = f.places
@@ -536,6 +581,7 @@ function drawField(f) {
   f.focus = closest
   $('clue').textContent = closest
     ? {
+        trace: 'Examinar a pista',
         vendor: 'Negociar',
         hunt: 'Caçada',
         ruin: 'Sala dos espelhos',
@@ -605,6 +651,7 @@ function interact() {
   const f = field,
     a = f?.focus
   if (!a) return note('Aproxime-se de um marcador.')
+  if (a.type === 'trace') return traceScene(a.id)
   if (a.type === 'hunt') return huntIntro(f.r)
   if (a.type === 'vendor') return openShop(f.r, a.id)
   if (a.type === 'ruin') return ruin(f.r)

@@ -1,6 +1,6 @@
 const fs = require('node:fs'),
   assert = require('node:assert/strict')
-const code = ['lore.js', 'engine.js', 'fortune.js']
+const code = ['lore.js', 'engine.js', 'fortune.js', 'hunts.js']
   .map((x) => fs.readFileSync(x, 'utf8'))
   .join('\n')
 Function(
@@ -69,8 +69,9 @@ function suite() {
     'Classes, morte, mapa, palácios, grupo, vínculos, casa, talentos e serialização OK',
   )
   s = migrateWorld(start(Number(config.CLASS || 1), 'Teste'))
-  s.style = Number(config.ART || 0)
+  s.style = Number(config.ART || 0) % 2
   s.stance = Number(config.STANCE || 0)
+  s.plan = Number(config.PLAN || 0)
   const draw = rng(12561 + s.c)
   recruit(s, 0)
   recruit(s, 1)
@@ -87,6 +88,12 @@ function suite() {
     }
     if (s.n === 1 && s.team.length < 3) recruit(s, 2)
     for (let i of s.team) story(s, i)
+    if (config.PERKS && s.n >= 1) {
+      // Perfil de regressão com os benefícios pessoais já desbloqueados.
+      s.trails[0] = 3
+      s.trails[1] = 3
+      s.trails[2] = 2
+    }
     for (let k of [0, 3, 1, 2, 4, 5])
       if (s.skills[k] < 5) {
         spend(s, k)
@@ -175,6 +182,10 @@ function suite() {
       s.kills,
     )
     assert(s.codex.slice(27).every((n) => n === 1))
+    assert.equal(
+      s.paths.flat().reduce((a, b) => a + b, 0),
+      323,
+    )
     assert.equal(s.choices.length, 6)
     assert.equal(failures, 0)
   }

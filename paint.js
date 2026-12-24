@@ -403,12 +403,31 @@ function person(a, now, main = false) {
   }
 }
 function render(canvas, s, b) {
+  followLens(b)
   if (!ground) cacheLand(b)
   g = canvas.getContext('2d')
   g.drawImage(ground, 0, 0)
   const p = palettes[b.m.r],
     now = b.elapsed
   weatherLayer(b, now)
+  if (b.crossing && !b.plan && b.cart) {
+    const n = b.nodes[b.done]
+    const x = b.cart.x,
+      y = b.cart.y
+    if (n) {
+      g.save()
+      g.setLineDash([10, 10])
+      g.lineDashOffset = -now * 30
+      line(x, y, n.x, n.y, '#fff2a3', 3)
+      g.restore()
+    }
+    g.save()
+    g.translate(x, y)
+    g.scale(0.56, 0.56)
+    wagon(0, Math.sin(now * 9) * 2, now)
+    g.restore()
+    label('Caravana', x, y - 56, '#fff1a0', 13)
+  }
   if (![3, 5].includes(b.type))
     b.nodes.forEach((n, i) => {
       let c = n.open

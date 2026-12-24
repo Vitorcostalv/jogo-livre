@@ -1036,3 +1036,81 @@ const hunters = [
   ['Sombra', 'Desaparece e deixa um chamariz.'],
   ['Arauto', 'Acelera os inimigos ao redor.'],
 ]
+
+// Pedidos que acompanham os 36 capítulos, na ordem local de cada reino.
+const passageHooks = [
+  [
+    'Vera empurra um carro cheio de sinos sem badalo. “Se eu conseguir levar um a cada vila, talvez as crianças reconheçam o som de casa.”',
+    'Uma lontra trouxe a luva de uma das gêmeas. A guarda acendeu a margem inteira para vigiar a passagem.',
+    'O capitão cobra uma memória por carroça de fruta. Duas famílias já esqueceram aonde iam.',
+    'As rodas pararam. Há gente dormindo entre as pás do moinho e grãos de luz caem dos telhados.',
+    'As viúvas trouxeram uma mesa desmontada. Cada tábua guarda a letra de alguém que ainda pode voltar.',
+    'A estrada até a coroa se fechou. Os galhos se abrem ao ouvir o som de rodas ou de vidro partido.',
+  ],
+  [
+    'A pescadora Riva aponta os clarões no cais. “Meu pai seguia essas luzes. Anteontem deram com o barco dele numa praça.”',
+    'Sacos de sal escondem cartas de presos. A tinta evapora quando passa sob a luz dos fiscais.',
+    'A cidade debaixo do cais está acordando. Riva enxerga a si mesma na fila dos que esperam passagem.',
+    'Cada ilha toca uma sirene diferente. Os pilotos querem silenciar as torres antes da próxima travessia.',
+    'A tripulação cortou o brasão das velas para fazer macas. Os vigias procuram os feridos.',
+    'O último cargueiro leva água doce para o paço. As famílias da praia só têm potes de barro.',
+  ],
+  [
+    'A areia queima os pés até de madrugada. Um mineiro oferece o próprio turno de descanso para abrir caminho.',
+    'A locomotiva voltou vazia. As lanternas ao longo do trilho continuam marcando a sombra de passageiros.',
+    'Duas aguadeiras desviaram um cano de bronze para o bairro baixo. O brilho dos postos denuncia a obra.',
+    'O campeão da arena largou o escudo. Precisa das duas mãos para levar os amigos até o portão.',
+    'Um aprendiz roubou o molde que imprime o dia nas moedas. Quer levar o segredo de volta aos poços.',
+    'Na escada do terraço, os patrões contam minutos como quem conta soldados. A descida está deserta.',
+  ],
+  [
+    'Há uma frase suspensa entre os pinheiros. Cada vez que a luz passa por ela, uma casa fica sem voz.',
+    'As agulhas de gelo têm nomes de barcos. A barqueira reconhece o do irmão que prometeu vir buscá-la.',
+    'Uma médica aquece as mãos sobre o último candeeiro. Os frascos de remédio não podem congelar.',
+    'Os noviços fugiram com as cartas do inverno. Uma das malas soluça quando a lua bate nas fechaduras.',
+    'A noiva amarrou fitas na ponte para os viajantes se orientarem. As sentinelas estão cortando os laços.',
+    'A escada lunar desce para o mesmo lugar de onde parte. Os guias procuram uma quebra no reflexo.',
+  ],
+  [
+    'Os lampejos atraem as sombras dos afogados. A velha do charco reconhece nelas os passos da neta.',
+    'A primeira atriz continua em cena para cobrir a retirada dos músicos. A água já molhou a bainha do vestido.',
+    'Tecelões escondidos bordaram um mapa na seda. Cada ponto que brilha revela uma casa aos soldados.',
+    'O escriba trocou os registros de mortos e vivos. Uma fila de fantasmas pede direito de passagem.',
+    'As paredes seguem o viajante mais barulhento. Os moradores embrulharam as rodas dos carros em cobertores.',
+    'Do outro lado do espelho uma menina tira a máscara. Pela primeira vez, o rosto continua lá.',
+  ],
+  [
+    'Um pastor conta os sóis no céu. Falta um. Ele mostra a marca de uma pequena esfera que rolou pela estrada.',
+    'Cestos descem da cidade suspensa carregados de gente. As vigias miram os cabos.',
+    'O aqueduto transporta água para cima. Há mensagens de cinco reinos presas nas grades da comporta.',
+    'O último rei deixou o túmulo aberto. A passagem subterrânea leva ao quarto onde a Faroleira cresceu.',
+    'Cinco sombras caminham na frente do carro. Cada uma carrega a lembrança de um decreto.',
+    'A estrada termina na soleira da torre. Sua irmã abre a janela e pede para você trazer o mundo consigo.',
+  ],
+]
+const passageLetters = [
+  [
+    'Vera mandou uma roda de brinquedo. Uma menina gravou nela o nome de cada um dos passageiros.',
+    'Sem as torres, os coletores se perderam. Os moradores plantaram macieiras nos buracos dos cristais.',
+  ],
+  [
+    'Riva acabou de fazer a primeira entrega sem precisar olhar o mapa. O pai foi com ela.',
+    'A vila aprendeu a orientar os barcos com bandeiras de pano. A primeira leva trouxe água doce.',
+  ],
+  [
+    'A carroça virou ambulância. Os mineiros levam os feridos ao hospital antes da troca de turno.',
+    'Os relógios da forja pararam por uma manhã. Um aprendiz dormiu até acordar por conta própria.',
+  ],
+  [
+    'As cartas chegaram secas. A médica respondeu a todas com a mesma letra trêmula.',
+    'Durante o apagão, os guias descobriram uma passagem no gelo. Marcaram a rota com fitas azuis.',
+  ],
+  [
+    'Os músicos voltaram no carro. A atriz recebeu a companhia inteira em casa para jantar.',
+    'Os vigias deixaram de reconhecer as máscaras. Os tecelões abriram a estrada para os fugitivos.',
+  ],
+  [
+    'A última caravana chegou à torre com cinco sacos de cartas. A primeira era para você.',
+    'No escuro, a capital descobriu as estrelas. A praça do palácio virou um observatório.',
+  ],
+]

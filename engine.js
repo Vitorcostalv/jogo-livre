@@ -171,7 +171,8 @@ function battle(s, regionMission = missionId(s)) {
     chainTime: 0,
     pulses: [],
     lock: null,
-    maxWaves: s.n === 0 ? 3 : 6,
+    maxWaves: s.n === 0 ? 3 : hasSiege(s, m) ? 9 : 6,
+    plan: s.plan ?? 0,
     weather: 5,
     elapsed: 0,
     wave: 0,
@@ -284,6 +285,7 @@ function toward(b, a, t, d) {
 function spawn(s, b) {
   b.wave++
   if (b.hunt !== undefined) return huntWave(s, b)
+  if (b.crossing) return huntWave(s, b, true)
   const last = b.wave === b.maxWaves,
     royal = missionId(s) % 36 === 35 && s.post === posts - 1
   const count =
@@ -496,6 +498,25 @@ function step(s, b, input, dt) {
   if (b.end) return
   const p = b.p
   b.elapsed += dt
+  if (s.trails && p.hp > 0)
+    for (let a of b.party) {
+      if (a.id < 0 || a.hp <= 0 || a.pledge) continue
+      const perk = s.trails[a.id]
+      if (perk === 2 && p.hp < p.max * 0.4) {
+        heal(b, p, p.max * 0.18)
+        flash(b, a, '#aaffce', 60, cast[a.id][0] + ' • Amparo')
+        a.pledge = true
+      }
+      if (
+        perk === 3 &&
+        b.fury <= 0 &&
+        b.enemies.some((e) => e.boss && e.hp > 0)
+      ) {
+        b.fury = 4
+        flash(b, a, '#ffbc67', 60, cast[a.id][0] + ' • Ímpeto')
+        a.pledge = true
+      }
+    }
   tactics(s, b, input, dt)
   s.time += dt
   if (Math.floor(s.time / 90) !== Math.floor((s.time - dt) / 90))
@@ -504,14 +525,20 @@ function step(s, b, input, dt) {
   wildlife(s, b, dt)
   const cleared = () => [3, 5].includes(b.type) || b.done === 3
   if (
-    b.wave === 3 &&
-    b.maxWaves > 3 &&
+    b.wave === 3 * b.round &&
+    b.wave < b.maxWaves &&
     !b.enemies.length &&
-    b.round === 1 &&
     cleared()
   ) {
-    b.round = 2
-    b.type = b.m.type === 5 ? 5 : (b.m.type + 1 + (s.post % 4)) % 5
+    b.round++
+    b.crossing = b.round === 2 && b.maxWaves === 9
+    b.type = b.crossing
+      ? b.plan
+        ? 0
+        : 4
+      : b.m.type === 5
+        ? 5
+        : (b.m.type + 1 + (s.post % 4)) % 5
     b.done = 0
     b.nodes.reverse()
     for (let n of b.nodes) {
@@ -520,12 +547,12 @@ function step(s, b, input, dt) {
       n.charge = 0
     }
     for (let a of b.party) heal(b, a, a.max * 0.23, true)
-    flash(b, p, '#fff0a9', 140, 'Reforços!')
+    flash(b, p, '#fff0a9', 140, b.crossing ? planNames[b.plan] : 'Reforços!')
   }
   if (
     !b.enemies.length &&
     b.wave < b.maxWaves &&
-    (b.wave !== 3 || b.round === 2) &&
+    b.wave < b.round * 3 &&
     (b.delay -= dt) <= 0
   ) {
     spawn(s, b)
@@ -834,6 +861,7 @@ function step(s, b, input, dt) {
     flash(b, e, '#ffc77d', 45)
     return false
   })
+  if (b.crossing) advanceConvoy(b, dt)
   for (const [i, n] of b.nodes.entries()) {
     if (n.open || b.type === 3 || b.type === 5) continue
     let close = dist(n, p) < 61
@@ -846,7 +874,9 @@ function step(s, b, input, dt) {
           ? n.charge >= 5
           : close && (b.type === 1 || b.done === i)
     ) {
+      if (b.crossing && !b.plan && dist(b.cart, n) > 78) continue
       n.open = true
+      if (b.crossing) securePassage(s, b, n)
       b.done++
       flash(b, n, '#81ffde', 78, '✓')
     }
@@ -867,7 +897,17 @@ function step(s, b, input, dt) {
   ) {
     b.end = 'won'
     if (b.hunt !== undefined) rewardHunt(s, b)
-    else finish(s)
+    else {
+      if (b.maxWaves === 9) {
+        s.paths[b.m.r][b.plan]++
+        if (b.plan) s.gold += 32
+        else {
+          s.fame[b.m.r]++
+          s.herb += 2
+        }
+      }
+      finish(s)
+    }
   }
 }
 
@@ -897,6 +937,10 @@ function migrateWorld(s) {
   s.fame ??= realms.map(() => 0)
   s.amulets ??= []
   s.charm ??= -1
+  s.paths ??= realms.map(() => [0, 0])
+  s.trails ??= cast.map(() => 0)
+  s.trace ??= -1
+  s.plan ??= 0
   initFortune(s)
   initNews(s)
   return s
@@ -1255,5 +1299,36 @@ function assist(s, b, input) {
     input.e = true
     input.q = true
     input.art = true
+  }
+}
+
+const planNames = ['Conduzir a caravana', 'Sabotar os faróis']
+function hasSiege(s, m) {
+  return s.n > 0 && (s.post === 5 || (s.post === 2 && m.k % 2 === 1))
+}
+// O carro segue a luz do herói. A equipe precisa alcançar cada abrigo.
+function advanceConvoy(b, dt) {
+  if (b.plan) return
+  const a = (b.cart ??= { x: 540, y: 380 })
+  const d = dist(a, b.p)
+  if (d > 9) {
+    const speed = b.enemies.some((e) => dist(e, a) < 88) ? 96 : 170
+    const n = Math.min(d, speed * dt) / d
+    a.x += (b.p.x - a.x) * n
+    a.y += (b.p.y - a.y) * n
+  }
+}
+function securePassage(s, b, n) {
+  if (!b.plan) {
+    for (let a of b.party) heal(b, a, a.max * 0.14)
+    flash(b, n, '#94ffd5', 114, 'Abrigo seguro')
+  } else {
+    for (let e of b.enemies) {
+      if (dist(n, e) < 340) {
+        hit(b, e, 120 * power(s))
+        e.root = 2.5
+      }
+    }
+    flash(b, n, '#ff9966', 340, 'Apagão')
   }
 }

@@ -1,0 +1,50 @@
+"""Separação de partidas entre espaços, cópia e cancelamento."""
+from pathlib import Path
+import os
+from playwright.sync_api import sync_playwright
+
+with sync_playwright() as w:
+    browser=w.chromium.launch(executable_path=os.getenv('CHROMIUM'),args=['--no-sandbox'])
+    p=browser.new_page(viewport=dict(width=390,height=844),has_touch=True,is_mobile=True)
+    errors=[]
+    p.on('pageerror',lambda e:errors.append(str(e)))
+    p.set_default_timeout(7000)
+    p.goto(Path(os.getenv("GAME","index.html")).resolve().as_uri())
+    def tap(t):
+        p.get_by_text(t,exact=True).tap()
+    tap('Nova jornada')
+    p.locator('#name').fill('Aurora')
+    tap('Iniciar aventura')
+    tap('Pular abertura')
+    tap('Encontrar Lia e Bento')
+    tap('Opções')
+    tap('Trocar partida')
+    p.get_by_text('Copiar atual aqui',exact=True).first.tap()
+    p.get_by_text('Carregar',exact=True).last.tap()
+    assert p.evaluate("s.name==='Aurora'&&slot===slots[1]")
+    p.evaluate("drawPrize(s);save()")
+    p.reload()
+    assert p.evaluate("s.fortune.tokens===15&&slot===slots[1]")
+    tap('Partidas • Espaço 2')
+    tap('Selecionar')
+    tap('Nova jornada')
+    p.locator('#name').fill('Brisa')
+    tap('Iniciar aventura')
+    tap('Pular abertura')
+    tap('Encontrar Lia e Bento')
+    p.reload()
+    assert p.evaluate("s.name==='Brisa'&&slot===slots[2]")
+    tap('Partidas • Espaço 3')
+    p.once('dialog',lambda d:d.dismiss())
+    p.get_by_text('Copiar atual aqui',exact=True).first.tap()
+    p.get_by_text('Carregar',exact=True).first.tap()
+    assert p.evaluate("s.name==='Aurora'&&slot===slots[0]&&s.fortune.tokens===20")
+    p.evaluate("localStorage.setItem(slots[2],'invalido');saveList()")
+    tap('Selecionar')
+    tap('Nova jornada')
+    p.once('dialog',lambda d:d.dismiss())
+    tap('Iniciar aventura')
+    assert p.evaluate("localStorage.getItem(slots[2])==='invalido'")
+    assert not errors,errors
+    print('Três espaços independentes, cancelamento e proteção de save ilegível OK')
+    browser.close()

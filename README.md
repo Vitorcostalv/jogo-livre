@@ -26,14 +26,15 @@ Comece com **Nova jornada**, escolha uma classe e recrute Lia e Bento. Depois da
 | H | Usar erva |
 | Esc | Pausar ou retomar |
 
-No celular, arraste o controle circular com uma mão e pressione as ações com a outra. A tela de opções também explica os comandos.
+No celular, arraste o controle circular com uma mão e pressione as ações com a outra. Em telas verticais de até 640 pixels de largura e pelo menos 650 de altura, a câmera acompanha o personagem. Use **Ver tudo** para reenquadrar a arena e **Aproximar** para voltar. No radar, o branco indica sua posição, o amarelo marca objetivos e o vermelho indica adversários. A tela de opções também explica os comandos.
 
 ### Mundo e progressão
 
-- Há 36 capítulos, cada um com seis missões e uma descoberta por missão. Cada missão tem seis postos com mapas gerados por semente. A primeira tem três ondas por posto. Nas demais, após a terceira onda, o grupo se recupera parcialmente e o objetivo pode mudar.
+- Há 36 capítulos, cada um com seis missões e uma descoberta por missão. Cada missão tem seis postos com mapas gerados por semente. A primeira tem três ondas por posto. Nas demais, há seis ondas nos postos comuns e nove nos postos com travessia. A cada três ondas, quando chegam reforços, o grupo se recupera parcialmente e o objetivo pode mudar.
 - Os seis tipos de objetivo reaparecem com combinações de terreno, tropas, perigos regionais e comandantes. Destrua cristais, liberte cativos, mantenha círculos livres de adversários, enfrente patrulhas, ative selos na ordem ou derrote a guarda. Os seis decretos dos palácios mudam o epílogo.
 - Há nove classes, dois ramos de talentos por classe, 24 aliados com histórias próprias e 15 romances. Leve um aliado para ganhar vínculo, converse no acampamento e complete as três cenas. Existem encontros aos 8, 12 e 16 pontos de vínculo, com gastos de ervas. O desfecho pessoal aparece aos 25. Depois de três encontros e com uma casa mobiliada comprada por 680 de ouro, é possível casar.
 - Entre na casa e caminhe até a cama, a estante, a mesa, a lareira ou o baú. O cônjuge circula pelo cômodo e há um gato. O baú troca a decoração. Descansar aumenta a vida por três postos ou seis com o cônjuge. O ciclo de luz, a caça de lebres pelos lobos e a regeneração das plantas afetam os campos. Cada reino guarda suas populações durante a partida.
+- Em **Partidas** escolha um dos três espaços. O primeiro mantém a chave de salvamento da versão original. Você pode copiar uma partida para testar decisões diferentes. A exportação e a importação usam o espaço selecionado.
 - A partida é salva no armazenamento do navegador ao completar um posto e ao fazer alterações no acampamento. Fechar no meio da batalha reinicia aquele posto. Antes de trocar de navegador, mover o arquivo, limpar os dados ou iniciar outra jornada, use **Opções → Exportar partida**. Importe o JSON na tela inicial.
 
 ## Edição Marés Livres
@@ -43,10 +44,19 @@ Abra o **Mapa** para viajar livremente entre os cinco primeiros reinos. Cada um 
 - **Explorar** permite caminhar pelo campo com as teclas ou tocar no destino. Procure os viajantes verdes no minimapa. Use F ou Interagir junto deles para recrutar os nove novos personagens. A pousada, a fonte, os mensageiros e as relíquias ficam nos campos.
 - **Ordens** define a formação dos aliados e permite enviar reservas para buscar ervas, fazer escolta ou treinar. Quem está em tarefa retorna após três postos.
 - **Notícias** acompanha a caravana, as propostas dos moradores e as entregas. Cada posto avança os pedidos de ajuda. Se o grupo não responder, os moradores agem. As escolhas mudam a vegetação, os recursos e o prestígio. A caravana e o prestígio local reduzem os preços.
-- **Auto** comanda o herói até o fim do posto. A movimentação manual tem prioridade. O piloto preserva as ervas e as decisões de história. Não há avanço automático entre postos.
+- **Auto** comanda o herói até o fim do posto. A movimentação manual tem prioridade. O piloto preserva as ervas e as decisões de história. Para avançar automaticamente entre postos, abra **Ordens** e selecione **Marchar**. Escolha cura manual ou até três usos automáticos de ervas abaixo de 35% de vida. A marcha termina na conclusão da missão, na derrota ou ao desligar Auto. A pausa de apresentação do soberano precisa ser confirmada.
 - Um porta-escudo reduz o dano recebido pelos inimigos no círculo azul. Imobilize o guarda ou apare seu golpe. A tecelã de ecos chama uma cópia se não for interrompida, e a artilheira dispara em linha.
 - **Talentos** permite escolher entre duas técnicas adicionais por classe. Para aparar, use G nos 420 ms anteriores ao impacto. Um aparo correto reduz a recarga da habilidade de R. O quarto golpe de uma sequência recebe bônus.
 - A abertura pode ser pulada ou revista pelo menu. A reprodução de áudio começa após uma interação. Há trilhas instrumentais para a jornada, as explorações e o lar. Ajuste o volume em Opções.
+
+### Planos de travessia e pistas de aliados
+
+Em **Jornada** escolha o plano da companhia para a travessia das ondas 4 a 6. Há 323 travessias na campanha completa, no posto 6 a partir da segunda missão e no posto 3 das missões pares de cada capítulo. O plano pode mudar entre postos. Há um pedido por capítulo e um retorno por região no epílogo, conforme a escolha mais usada. Em caso de empate prevalece a escolta.
+
+- **Conduzir a caravana** pede que você leve o carro a três abrigos em ordem. Siga a linha dourada e espere a carroça nos círculos. As paradas recuperam vida e a vitória dá duas ervas e um ponto de prestígio.
+- **Sabotar os faróis** pede a destruição dos três cristais. Cada explosão paralisa e fere adversários próximos. A vitória acrescenta 32 de ouro.
+
+Em **Grupo**, leve um aliado na equipe e escolha **Seguir pista**. Cada um dos 24 aliados tem duas pistas no mapa, assinaladas em rosa. O segundo encontro oferece duas escolhas permanentes. Amparo cura o herói em 18% da vida máxima quando sua vida fica abaixo de 40%. Ímpeto acelera os ataques durante quatro segundos quando há um chefe. Cada aliado que estiver de pé pode ajudar uma vez por luta. Ganhe ainda cinco fichas e três pontos de vínculo por trilha.
 
 ### Roleta das Marés
 
@@ -118,3 +128,9 @@ Os arquivos world.js, house.js e media.js cuidam dos campos, do mapa, da casa, d
 - `python market_test.py` testa compras, animação, persistência, cliques repetidos, limite de equipamentos e conclusão da coleção em três tamanhos de tela.
 - `python hunt_test.py 54` usa o botão Auto no navegador. Defina `DUO=1` para os combates em dupla.
 - `PRIZES=1 node matrix.cjs premios.jsonl` testa 54 campanhas com giros, equipando o sabre e o olho da águia assim que saírem e uma das seis habilidades sorteadas. Use um arquivo de saída novo, pois o script acrescenta linhas. A opção `SHARD=1` ou `SHARD=2` executa uma metade por vez.
+
+### Testes de campanha e salvamento
+
+- `PRIZES=1 SIEGES=1 node matrix.cjs travessias.jsonl` testa as nove classes em cada plano. Com `PERKS=1`, equipa também as recompensas pessoais de Lia, Bento e Íris e troca os poderes procurados na roleta.
+- `python siege_test.py 18` alterna escolta e sabotagem nos seis reinos. `python march_test.py 6` testa a marcha em uma missão por reino, reduzindo a vida no início de cada posto para testar o limite de cura.
+- `python trails_test.py 48` percorre as duas escolhas de cada aliado pelo minimapa com equipe preparada. `python camera_test.py` testa toque, foco e rotação de tela. `python slots_test.py` testa separação de saves e cancelamento de cópia.
