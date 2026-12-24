@@ -6,6 +6,17 @@ Uma onda parou a um palmo da sua janela. Você acordou com uma lâmpada na mão 
 
 RPG de ação 3D com câmera inclinada em português para um jogador. O grupo tem um herói e até três aliados controlados pelo jogo. Funciona offline, sem servidor de contas ou instalação de dependências para jogar.
 
+## Cidades a pé
+
+No prólogo ou no acampamento, escolha **Entrar na cidade**. Quem já salvou pode usar **Ir à cidade** na abertura. Use WASD, setas ou toque no chão. Toque em um morador para caminhar até ele e conversar. Com o teclado, chegue perto e pressione F para conversar ou escolher a primeira resposta. Esc fecha a conversa.
+
+- **!** marca pedidos disponíveis. Cada cidade tem uma entrega, uma busca e três lampiões para acender em uma missão. A recompensa por pedido é de 45 moedas e duas fichas. O progresso fica no save.
+- Toque no botão dourado para andar até o próximo destino. A trilha aponta a direção. O botão **Câmera** alterna a distância.
+- **Aliados** leva a Lia e Bento se ainda não foram recrutados. A banca junto ao palácio vende ervas. **Doca** leva à barqueira, **Campo** à exploração e **Campanha** ao guarda do próximo posto. Aurora depende de cinco decretos.
+- O combate começa com a câmera próxima por padrão. **Ver tudo** mostra a arena completa. Nos dispositivos sem WebGL a praça usa uma representação simplificada.
+
+Execute `python tests/browser/city_test.py` para verificar a retomada da entrega, a viagem e os 18 pedidos. O teste simula a caminhada na primeira história e aciona as interações diretamente nas demais.
+
 ## Como continuar
 Abra **Jornada**. O painel acima das abas indica o posto atual e o que fazer. **Terminar missão com Auto** joga até o fim da missão atual, sem usar ervas automaticamente. Use **Ordens** para autorizar até três curas. Se já venceu quatro postos em Valverde, vá direto à Muralha.
 

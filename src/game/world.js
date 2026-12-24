@@ -140,7 +140,8 @@ function portInfo(i) {
         : 'O conselho reconheceu seu decreto.') +
       '</p>' +
       row(
-        btn('Explorar a região', 'explore(' + i + ')', 'primary') +
+        btn('Visitar cidade', 'streets(' + i + ')') +
+          btn('Explorar a região', 'explore(' + i + ')', 'primary') +
           btn('Caçar ' + gameHunts[i][0], 'huntIntro(' + i + ')') +
           btn(
             'Continuar campanha aqui',
@@ -337,6 +338,7 @@ function explore(r) {
         ? ' • ' + cast[s.trace][0] + ' • siga o ponto rosa'
         : '') +
       '</h3></div>' +
+      btn('Cidade', 'streets(' + r + ')') +
       btn('Sair do campo', 'leaveField()') +
       '</header><div class="view"><canvas width="960" height="560" id="field"></canvas></div><div class="hudfield">' +
       btn('Interagir', 'interact()', 'primary') +

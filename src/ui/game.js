@@ -202,7 +202,10 @@ function title() {
     '<section class="title"><div>' +
     eye('Crônicas do Farol • 3D') +
     '<h1>As Seis<span>Marés</span></h1><div class="ornament">✦</div><div class="stack">' +
-    (s ? btn('Continuar • Nv. ' + s.level, 'camp()', 'primary') : '') +
+    (s
+      ? btn('Continuar • Nv. ' + s.level, 'camp()', 'primary') +
+        btn('Ir à cidade', 'streets(s.lastCity??s.where)')
+      : '') +
     btn('Nova jornada', 'create(0)', s ? '' : 'primary') +
     btn('Partidas • Espaço ' + (slots.indexOf(slot) + 1), 'saveList()') +
     btn('Importar partida', "$('file').click()") +
@@ -261,7 +264,8 @@ function prologue() {
     'Prólogo • A dívida',
     'A lâmpada acesa',
     '<p>Uma onda do tamanho de uma serra parou a um palmo da sua janela. Você acordou segurando uma lâmpada e um bilhete escrito com sal.</p><h3>“Se você ainda lembra de mim, não acenda o farol.”</h3><p>A assinatura se desfez. Lá fora, dois viajantes montaram acampamento. Lia tem um mapa e Bento carrega no escudo o desenho da sua lâmpada.</p><p>Recrute seus primeiros aliados antes de partir.</p>',
-    btn('Encontrar Lia e Bento', 'camp(1)', 'primary') +
+    btn('Entrar na cidade', 'streets()', 'primary') +
+      btn('Encontrar Lia e Bento', 'camp(1)') +
       btn('Recrutar os dois e partir', 'readyParty()'),
   )
 }
@@ -367,6 +371,7 @@ function journey(m) {
         complete ? 'ending()' : 'camp(1)',
         'primary',
       ) +
+        btn('Andar pela cidade', 'streets()', 'primary') +
         btn('Explorar', 'explore(s.where)') +
         btn('Viajar', 'camp(7)'),
     ) +
@@ -910,7 +915,7 @@ function play(hunt, duo = false, marchState = null) {
           '"></i></div></div></div>',
       )
       .join('') +
-    '<button id="zoom" onclick="toggleLens()"></button></div><div id="lensBox"><canvas id="world" width="1080" height="760"></canvas><canvas id="radar" aria-hidden="true" width="216" height="152"></canvas></div><div class="actions"><div id="stick"><i></i></div>' +
+    '</div><button id="zoom" onclick="toggleLens()"></button><div id="lensBox"><canvas id="world" width="1080" height="760"></canvas><canvas id="radar" aria-hidden="true" width="216" height="152"></canvas></div><div class="actions"><div id="stick"><i></i></div>' +
     [
       'attack',
       'q',
@@ -1269,6 +1274,7 @@ function frame(now) {
         'primary',
       ) +
         (won && s.post ? btn('Terminar missão com Auto', 'march(0)') : '') +
+        btn('Voltar à cidade', 'streets()') +
         btn('Acampamento', 'camp()'),
     )
     return
@@ -1353,7 +1359,9 @@ function royalIntro() {
     conditions[i][1] +
     '</p>' +
     row(
-      btn('Enfrentar', 'resume()', 'primary') + btn('Acampamento', 'camp()'),
+      btn('Enfrentar', 'resume()', 'primary') +
+        btn('Voltar à cidade', 'streets()') +
+        btn('Acampamento', 'camp()'),
     ) +
     '</div>'
   app.appendChild(el)
@@ -1421,6 +1429,9 @@ function toggleLens() {
 function cameraMode() {
   const box = $('lensBox')
   if (!box) return
+  if (innerWidth <= 640 && innerHeight >= 650 && innerHeight > innerWidth)
+    $('squad').append($('zoom'))
+  else box.before($('zoom'))
   box.classList.toggle('close', closeView)
   $('zoom').textContent = closeView ? 'Ver tudo' : 'Aproximar'
   $('zoom').setAttribute('aria-pressed', String(closeView))
@@ -1457,7 +1468,11 @@ function followLens(b) {
   map.fillRect(0, 0, 216, 152)
   map.strokeStyle = '#fff5c18c'
   map.lineWidth = 2
-  map.strokeRect((216 * left) / w, 1, (216 * screen) / w, 150)
+  if (canvas.dataset.renderer === 'three') {
+    const a = stage3D.pick((1080 * left) / w, 0),
+      z = stage3D.pick((1080 * (left + screen)) / w, 760)
+    map.strokeRect(a.x / 5, a.y / 5, (z.x - a.x) / 5, (z.y - a.y) / 5)
+  } else map.strokeRect((216 * left) / w, 1, (216 * screen) / w, 150)
   function marker(a, size, color) {
     map.fillStyle = color
     map.fillRect(a.x / 5 - size / 2, a.y / 5 - size / 2, size, size)
@@ -1663,9 +1678,10 @@ function nextStep(tab) {
     how +
     '</p>' +
     row(
-      (recruitFirst
-        ? btn('Recrutar os dois e partir', 'readyParty()', 'primary')
-        : '') +
+      btn('Entrar na cidade', 'streets()', 'primary') +
+        (recruitFirst
+          ? btn('Recrutar os dois e partir', 'readyParty()', 'primary')
+          : '') +
         btn(
           'Partir para o posto ' + (s.post + 1),
           'play()',

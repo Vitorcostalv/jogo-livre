@@ -34,6 +34,23 @@ const stage3D = (() => {
       const key = new T.DirectionalLight(0xffe3b5, 2.05)
       key.position.set(-400, 730, 300)
       scene.add(key)
+      gpu.shadowMap.enabled = true
+      gpu.shadowMap.type = T.PCFShadowMap
+      key.castShadow = true
+      key.shadow.mapSize.set(1024, 1024)
+      Object.assign(key.shadow.camera, {
+        left: -810,
+        right: 810,
+        top: 810,
+        bottom: -810,
+        near: 50,
+        far: 2400,
+      })
+      key.shadow.camera.updateProjectionMatrix()
+      key.shadow.bias = -0.00035
+      key.shadow.normalBias = 1.2
+      scene.add(key.target)
+      scene.sun = key
       const shapes = {
         block: new T.BoxGeometry(),
         ball: new T.DodecahedronGeometry(0.5),
@@ -56,6 +73,10 @@ const stage3D = (() => {
             : new T.MeshLambertMaterial({ flatShading: true })
         const mesh = new T.InstancedMesh(geo, mat, id === 'block' ? 3500 : 1500)
         mesh.frustumCulled = false
+        if (id !== 'disk' && id !== 'halo') {
+          mesh.castShadow = true
+          mesh.receiveShadow = true
+        }
         mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
         scene.add(mesh)
         pools[id] = mesh
@@ -113,7 +134,14 @@ const stage3D = (() => {
       gpu.setSize(w, h, false)
     camera.aspect = w / h
     camera.updateProjectionMatrix()
-    camera.position.set(cx, distance * 0.785, cz + distance * 0.62)
+    const street = mode === 'city'
+    scene.sun.position.set(cx - 575, 980, cz + 465)
+    scene.sun.target.position.set(cx, 0, cz)
+    camera.position.set(
+      cx,
+      distance * (street ? 0.61 : 0.785),
+      cz + distance * (street ? 0.79 : 0.62),
+    )
     camera.lookAt(cx, 0, cz)
     camera.updateMatrixWorld()
     scene.background = new T.Color(bg)
@@ -131,12 +159,13 @@ const stage3D = (() => {
     canvas.dataset.renderer = 'three'
     c.save()
     c.textAlign = 'center'
-    c.font = 'bold 15px system-ui'
+    c.font = kind === 'city' ? 'bold 20px system-ui' : 'bold 15px system-ui'
     c.lineWidth = 4
     c.lineJoin = 'round'
     for (const l of labels) {
       const p = project(l.x, l.z, l.y)
-      if (p.x < 0 || p.x > w || p.y > h) continue
+      if (p.x < 0 || p.x > w || p.y > h || (kind === 'city' && p.y < 12))
+        continue
       p.y = Math.max(18, p.y)
       if (l.caption) {
         c.strokeStyle = '#09192b'
@@ -214,6 +243,23 @@ const stage3D = (() => {
     part(1, 21, 11, 6, 6, 2, gold)
     part(0, 36, 0, 29, 6, 20, main ? gold : metal)
     part(1, 49, 1, 24, 22, 22, skin)
+    part(3, 44, 12.5, 5, 1.6, 2, '#98493a')
+    part(-4, 38, 3, 25, 5, 18, main ? '#cf3036' : cloak)
+    part(
+      -16,
+      34,
+      -7,
+      7,
+      21,
+      4,
+      main ? '#cf3036' : cloak,
+      0.5 + 0.21 * Math.sin(time * 4),
+    )
+    for (let d of [-1, 1]) {
+      part(4 + d * 6, 50, 14, 1.5, 1.5, 1, '#fff9cf')
+      part(12 * d, 48, 2, 4, 7, 6, skin)
+      part(11 * d, 32, 9, 3, 4, 3, gold)
+    }
     part(-2, 60, -1, 30, 10, 26, hair)
     part(-10, 51, -2, 9, 17, 24, hair)
     part(8, 55, 11, 13, 6, 4, hair, 0, -0.2)
@@ -440,7 +486,17 @@ const stage3D = (() => {
     if (!init() || gpu.getContext().isContextLost()) return false
     const p = palettes[b.m.r],
       r = b.m.r
-    startFrame(target, b, 'arena', 540, 407, 1460, p[1])
+    if (closeView)
+      startFrame(
+        target,
+        b,
+        'arena',
+        b.p.x,
+        b.p.y - 8,
+        innerWidth < 641 ? 970 : 825,
+        p[1],
+      )
+    else startFrame(target, b, 'arena', 540, 407, 1460, p[1])
     groundTiles(r, 1080, 760, 468 + r)
     // Margem do campo, colunas e portal do objetivo.
     const palace = b.m.k === 5 || s.post === 5
@@ -652,7 +708,7 @@ const stage3D = (() => {
     if (!init() || gpu.getContext().isContextLost()) return false
     const [x, z] = [limit(f.x, 375, 1525), limit(f.y, 208, 1030)],
       p = palettes[f.r]
-    startFrame(c, f, 'field', x, z, 905, p[0])
+    startFrame(c, f, 'field', f.x, f.y - 14, 595, p[0])
     groundTiles(f.r, 1900, 1240, 91 + f.r)
     box(950, -0.1, 640, 2170, 1, 81, p[3])
     for (let j = -12; j < 62; j++) {
@@ -838,5 +894,322 @@ const stage3D = (() => {
     }
     return result
   }
-  return { combat, outside, interior, pick, project, screenTarget }
+  function plaza(c, f) {
+    if (!init() || gpu.getContext().isContextLost()) return false
+    const r = f.r,
+      p = palettes[r],
+      rand = rng(726 + r)
+    const accent = [
+      '#d34439',
+      '#147da6',
+      '#b95423',
+      '#4056a4',
+      '#992b64',
+      '#d89735',
+    ][r]
+    startFrame(
+      c,
+      f,
+      'city',
+      f.x,
+      f.y - 22,
+      f.wide ? 1080 : c.width < 760 ? 690 : 560,
+      '#97cce0',
+    )
+    box(540, -16, 355, 2300, 25, 1670, '#1885a5')
+    for (let i = 0; i < 120; i++)
+      box(
+        rand() * 1660 - 240 + Math.sin(time + i) * 12,
+        0,
+        rand() * 1060 - 130,
+        14 + rand() * 36,
+        1,
+        2,
+        '#73d4ca',
+      )
+    box(550, -10, 342, 1060, 20, 601, p[0])
+    const tile = [
+      '#c2a586',
+      '#b2b7b4',
+      '#db9b62',
+      '#c8d4e6',
+      '#9c8ca3',
+      '#dbc6a0',
+    ][r]
+    for (let j = 0; j < 20; j++)
+      for (let i = 0; i < 24; i++) {
+        const x = 54 + i * 42 + (j % 2) * 20,
+          z = 146 + j * 25
+        const shade = rand()
+        if (Math.abs(x - f.x) > 630 || Math.abs(z - f.y) > 490) continue
+        box(
+          x,
+          0.15,
+          z,
+          41,
+          1,
+          24,
+          j === 5 || j === 15 || i === 12
+            ? '#886659'
+            : shade < 0.66
+              ? tile
+              : shade < 0.86
+                ? '#baa897'
+                : '#d5bc94',
+        )
+      }
+    for (let i = 0; i < 4; i++)
+      circle(525, 432, 56 + i * 8, i % 2 ? '#93623d' : '#ffe09b', 1 + i * 0.05)
+    castle(570, 87, p)
+    // Emblema e jardins locais na entrada do palácio.
+    for (const x of [415, 705]) {
+      cylinder(x, 10, 165, 66, 22, 66, timber)
+      for (let j = 0; j < 12; j++) {
+        const a = (j * Math.PI) / 6
+        boulder(
+          x + 23 * Math.sin(a),
+          24,
+          165 + 23 * Math.cos(a),
+          18,
+          16,
+          18,
+          j % 2 ? accent : '#ffdc78',
+        )
+      }
+      if (r === 0) {
+        cylinder(x, 46, 165, 10, 72, 10, wood)
+        boulder(x, 94, 165, 73, 70, 73, '#5e923e')
+        for (let j = 0; j < 5; j++)
+          boulder(
+            x + 25 * Math.sin(j * 2),
+            91 + Math.cos(j * 2) * 21,
+            190,
+            12,
+            12,
+            12,
+            '#e13229',
+          )
+      } else if (r === 1) {
+        cylinder(x, 57, 165, 6, 97, 6, timber)
+        put('spire', x + 13, 78, 165, 35, 60, 8, '#ffedc1', 0, 0, 0.3)
+        boulder(x, 34, 165, 80, 24, 36, wood)
+      } else if (r === 2) {
+        for (let j = 0; j < 8; j++)
+          cone(
+            x + rand() * 15 - 7,
+            50,
+            165 + rand() * 12,
+            21,
+            53 + 17 * Math.sin(6 * time + j),
+            21,
+            j % 2 ? '#ffdf51' : '#ff6b20',
+          )
+      } else if (r === 3) {
+        for (let j = -1; j <= 1; j++)
+          put(
+            'gem',
+            x + j * 17,
+            55,
+            165,
+            21,
+            92 - 30 * Math.abs(j),
+            25,
+            '#98ebff',
+            0,
+            time * 0.4,
+            -j * 0.36,
+          )
+      } else if (r === 4) {
+        boulder(x, 63, 165, 54, 75, 33, '#ffe6c2')
+        for (let d of [-1, 1])
+          box(x + d * 10, 69, 181, 13, 6, 4, ink, 0, 0, 0.29 * d)
+      } else {
+        cylinder(x, 54, 165, 32, 70, 32, '#f1cb84')
+        put(
+          'gem',
+          x,
+          112 + 4 * Math.sin(time * 4),
+          165,
+          38,
+          46,
+          38,
+          '#fff991',
+          0,
+          time,
+        )
+      }
+    }
+    for (const x of [105, 258, 397, 746, 894, 1044]) {
+      cabin(x, 92, r, x === 258 || x === 894)
+      box(x + 35, 118, 80, 19, 67, 22, timber)
+      for (let j = 0; j < 4; j++) {
+        const u = (time * 0.4 + j / 4) % 1
+        boulder(
+          x + 35 + u * 26,
+          150 + u * 60,
+          80,
+          12 + u * 9,
+          15,
+          15,
+          '#e9e2cd',
+        )
+      }
+      for (let d of [-1, 1]) {
+        box(x + d * 42, 30, 149, 36, 9, 13, wood)
+        for (let k = -1; k <= 1; k++)
+          boulder(
+            x + d * 42 + k * 10,
+            39,
+            150,
+            12,
+            12,
+            13,
+            k ? accent : '#fff2b6',
+          )
+      }
+    }
+    for (let i = 0; i <= 20; i++) {
+      const x = 30 + 52 * i
+      box(x, 13, 638, 49, 26, 14, timber)
+      if (i % 2 === 0) cylinder(x, 22, 638, 14, 50, 14, wood)
+    }
+    for (const x of [48, 1058])
+      for (const z of [225, 370, 566]) {
+        if (z === 370 || r === 3) pine(x, z, 1, p)
+        else {
+          cylinder(x, 50, z, 16, 100, 16, timber)
+          for (let j = 0; j < 6; j++)
+            boulder(
+              x + 30 * Math.sin(j * 2),
+              105 + Math.sin(time + j) * 2 + j * 4,
+              z + 29 * Math.cos(j * 2),
+              72,
+              68,
+              68,
+              j % 2 ? p[5] : p[6],
+            )
+        }
+      }
+    for (let i = 0; i < 21; i++) {
+      const x = 76 + i * 48
+      put(
+        'spire',
+        x,
+        133 + Math.cos(i * 0.61) * 10,
+        177 + Math.sin(time * 2 + i) * 4,
+        25,
+        37,
+        5,
+        i % 2 ? accent : '#ffe891',
+        Math.PI,
+      )
+    }
+    for (let i = 0; i < 4; i++) {
+      const x = 521 + 376 * Math.sin(time * 0.2 + i * 1.65),
+        z = 326 + 82 * i
+      if (Math.hypot(f.x - x, f.y - z) < 62) continue
+      if (i === 1) animal(x, z, '#f5be6c', 0.5, time)
+      else
+        hero(
+          {
+            x,
+            y: z,
+            c: (i + 2 + r) % 9,
+            walk: time,
+            dir: Math.sign(Math.cos(time * 0.2 + i * 1.65)),
+          },
+          false,
+          true,
+        )
+    }
+    for (const a of f.places) {
+      const { x, y: z, i } = a
+      if (i >= 10 && i < 13) {
+        cylinder(x, 44, z, 7, 88, 7, timber)
+        box(x, 86, z, 23, 28, 23, shown(f, a) || !f.q[2] ? ink : '#ffe487')
+        cone(x, 110, z, 41, 20, 41, accent)
+      }
+      if (!shown(f, a)) continue
+      if (i === 13) {
+        hero({ x, y: z - 30, c: 4 }, false, true)
+        box(x, 16, z, 102, 32, 32, wood)
+        for (let d of [-1, 1]) box(x + 49 * d, 52, z - 38, 5, 104, 5, timber)
+        for (let k = -4; k <= 4; k++) {
+          box(
+            x + k * 13,
+            105,
+            z - 36,
+            13,
+            5,
+            54,
+            k % 2 ? accent : '#ffedc6',
+            0.2,
+          )
+          for (let j = -1; j <= 1; j++)
+            boulder(
+              x + k * 10,
+              37,
+              z + j * 10,
+              10,
+              10,
+              10,
+              ['#b32f30', '#ffa92c', '#78ac3e'][j + 1],
+            )
+        }
+      } else if (i < 3 || i === 5 || i === 6)
+        hero(
+          { ...a, c: i === 6 ? cast[0][1] : (r * 3 + i + 1) % 9 },
+          false,
+          true,
+        )
+      else if (i === 4) cart(x, z)
+      else if (i >= 7 && i < 10)
+        put('gem', x, 26 + 4 * Math.sin(time * 3), z, 26, 40, 26, gold, 0, time)
+      if (i === 6) hero({ x: x - 42, y: z, c: cast[1][1] }, false, true)
+      const pin = i === f.pin
+      if (pin || f.focus === a)
+        circle(x, z, 32 + Math.sin(time * 4) * 3, '#ffe581')
+      if (dist(f, a) < (c.width < 760 ? 185 : 300) || pin || f.wide)
+        mark(
+          x,
+          z,
+          i >= 10 ? 130 : i >= 7 ? 59 : 100,
+          (i < 3 ? (f.q[i] === 0 ? '!  ' : f.q[i] === 8 ? '✓  ' : '') : '') +
+            a.name,
+          pin ? '#ffe679' : '#fff9ed',
+        )
+    }
+    const dst = f.target || f.places[f.pin],
+      len = dist(f, dst)
+    for (let n = 34 + ((time * 42) % 23); n < len - 36; n += 23)
+      put(
+        'gem',
+        f.x + ((dst.x - f.x) * n) / len,
+        5,
+        f.y + ((dst.y - f.y) * n) / len,
+        8,
+        6,
+        8,
+        '#ffe688',
+      )
+    hero({ ...f, c: s.c }, true, true)
+    for (let j = 0; j < 50; j++) {
+      const t = time * 0.27 + j * 3.17
+      box(
+        (j * 243 + Math.sin(t) * 55) % 1060,
+        155 - ((time * 26 + j * 71) % 150),
+        150 + ((j * 197) % 460),
+        5,
+        2,
+        4,
+        r === 3 ? '#ffffff' : '#ffd674',
+        t,
+        t,
+        0,
+      )
+    }
+    draw()
+    return true
+  }
+  return { plaza, combat, outside, interior, pick, project, screenTarget }
 })()
