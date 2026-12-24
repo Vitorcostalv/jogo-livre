@@ -1,0 +1,983 @@
+const $ = (id) => document.getElementById(id),
+  app = $('app'),
+  slot = 'seis-mares-v1'
+let s,
+  b,
+  active = false,
+  keys = {},
+  queued = {},
+  touch = {},
+  stick = [0, 0],
+  last = 0,
+  selected = 0,
+  timeout
+function note(t) {
+  clearTimeout(timeout)
+  $('notice').textContent = t
+  timeout = setTimeout(() => ($('notice').textContent = ''), 2700)
+}
+function save() {
+  try {
+    localStorage.setItem(slot, JSON.stringify(s))
+  } catch {
+    note('Sem acesso ao armazenamento. Exporte sua partida.')
+  }
+}
+function clean(t) {
+  return (
+    String(t)
+      .replace(/[^\p{L}0-9 ._-]/gu, '')
+      .trim()
+      .slice(0, 22) || 'Viajante'
+  )
+}
+function parse(raw) {
+  const a = JSON.parse(raw)
+  if (a?.version === 1) {
+    a.memories ??= cast.map(() => 0)
+    a.evenings ??= 0
+  }
+  if (
+    !a ||
+    a.version !== 1 ||
+    !classes[a.c] ||
+    a.n > goal ||
+    a.post >= posts ||
+    a.level < 1 ||
+    a.level > 500 ||
+    a.xp > 100000 ||
+    a.team.length > 3 ||
+    new Set(a.team).size !== a.team.length
+  )
+    throw Error()
+  const template = start(0, '')
+  for (const key of Object.keys(template)) {
+    const v = a[key]
+    if (typeof v !== typeof template[key]) throw Error()
+    if (
+      typeof v === 'number' &&
+      (!Number.isFinite(v) ||
+        v < (key === 'spouse' ? -1 : 0) ||
+        (key !== 'time' && !Number.isInteger(v)))
+    )
+      throw Error()
+    if (
+      Array.isArray(template[key]) &&
+      (!Array.isArray(v) ||
+        (template[key].length && template[key].length !== v.length) ||
+        (key === 'ecology' ? v.flat() : v).some(
+          (i) => !Number.isInteger(i) || i < 0,
+        ))
+    )
+      throw Error()
+  }
+  if (
+    !Array.isArray(a.team) ||
+    !Array.isArray(a.met) ||
+    !Array.isArray(a.choices) ||
+    a.met.length > 9 ||
+    a.choices.length > Math.floor(a.n / 36) ||
+    a.choices.length < Math.floor(a.n / 36) - Number(a.n % 36 === 0) ||
+    a.skills.some((x) => x > 5) ||
+    a.dates.some((x) => x > 3) ||
+    a.stories.some((x) => x > 3)
+  )
+    throw Error()
+  if (
+    [...a.team, ...a.met].some((i) => !cast[i]) ||
+    a.spouse > 8 ||
+    a.choices.some((i) => i > 1) ||
+    a.choices.length > 6 ||
+    a.ecology.some(
+      (v) => !Array.isArray(v) || v.length !== 3 || v.some((i) => i > 50),
+    )
+  )
+    throw Error()
+  a.name = clean(a.name)
+  return a
+}
+function backup() {
+  const el = document.createElement('a')
+  el.href = URL.createObjectURL(
+    new Blob([JSON.stringify(s)], { type: 'application/json' }),
+  )
+  el.download = 'mares-' + s.n + '-' + s.post + '.json'
+  el.click()
+  setTimeout(() => URL.revokeObjectURL(el.href), 5000)
+}
+$('file').onchange = async (e) => {
+  try {
+    let data = parse(await e.target.files[0].text())
+    if (!s || confirm('Substituir a partida atual pela importada?')) {
+      s = data
+      camp()
+    }
+  } catch {
+    note('Não foi possível abrir esse arquivo de partida.')
+  }
+  e.target.value = ''
+}
+const btn = (t, fn, cl = '', off = false) =>
+  '<button class="' +
+  cl +
+  '" ' +
+  (off ? 'disabled' : '') +
+  ' onclick="' +
+  fn +
+  '">' +
+  t +
+  '</button>'
+const pic = (i, cl = '') =>
+  '<i class="pic ' +
+  cl +
+  '" style="background-position:' +
+  (i % 3) * 50 +
+  '% ' +
+  Math.floor(i / 3) * 50 +
+  '%"></i>'
+const row = (t) => '<div class="row">' + t + '</div>',
+  card = (t) => '<section class="card">' + t + '</section>',
+  eye = (t) => '<div class="eyebrow">' + t + '</div>'
+const meter = (f) =>
+  '<div class="meter"><i style="width:' +
+  limit(f * 100, 0, 100) +
+  '%"></i></div>'
+function page(t) {
+  active = false
+  app.innerHTML = '<div class="wrap">' + t + '</div>'
+  window.scrollTo(0, 0)
+}
+function dialog(tag, title, body, actions) {
+  page(
+    '<div class="panel">' +
+      eye(tag) +
+      '<h2>' +
+      title +
+      '</h2>' +
+      body +
+      row(actions) +
+      '</div>',
+  )
+}
+function title() {
+  active = false
+  app.innerHTML =
+    '<section class="title"><div>' +
+    eye('Crônicas do Farol') +
+    '<h1>As Seis<span>Marés</span></h1><div class="ornament">✦</div><div class="stack">' +
+    (s ? btn('Continuar • Nv. ' + s.level, 'camp()', 'primary') : '') +
+    btn('Nova jornada', 'create(0)', s ? '' : 'primary') +
+    btn('Importar partida', "$('file').click()") +
+    '</div></div></section>'
+}
+function create(i) {
+  const name = clean($('name')?.value || 'Viajante'),
+    c = classes[i]
+  selected = i
+  page(
+    '<header><h2>Escolha sua classe</h2>' +
+      btn('Voltar', 'title()') +
+      '</header><div class="split"><div class="grid">' +
+      classes
+        .map((v, j) =>
+          btn(
+            pic(j) + '<span>' + v[0] + '</span>',
+            'create(' + j + ')',
+            'pick ' + (i === j ? 'on' : ''),
+          ),
+        )
+        .join('') +
+      '</div>' +
+      card(
+        eye('Classe 0' + (i + 1)) +
+          '<h2>' +
+          c[0] +
+          '</h2><p>♥ ' +
+          c[2] +
+          ' de vida · Alcance ' +
+          c[3] +
+          '</p><h3>' +
+          c[5] +
+          '</h3><p>' +
+          c[7] +
+          '</p><p>Especial • <b>' +
+          c[6] +
+          '</b></p><label>Seu nome<input maxlength="22" id="name" value="' +
+          name +
+          '"></label>' +
+          btn('Iniciar aventura', 'begin()', 'primary'),
+      ) +
+      '</div>',
+  )
+}
+function begin() {
+  if (s && !confirm('Iniciar de novo e substituir a partida salva?')) return
+  s = start(selected, clean($('name').value))
+  save()
+  dialog(
+    'Prólogo • A dívida',
+    'A lâmpada acesa',
+    '<p>Uma onda do tamanho de uma serra parou a um palmo da sua janela. Você acordou segurando uma lâmpada e um bilhete escrito com sal.</p><h3>“Se você ainda lembra de mim, não acenda o farol.”</h3><p>A assinatura se desfez. Lá fora, dois viajantes montaram acampamento. Lia tem um mapa e Bento carrega no escudo o desenho da sua lâmpada.</p><p>Recrute seus primeiros aliados antes de partir.</p>',
+    btn('Encontrar Lia e Bento', 'camp(1)', 'primary'),
+  )
+}
+const tabs = [
+  'Jornada',
+  'Grupo',
+  'Talentos',
+  'Mercado',
+  'Casa',
+  'Crônicas',
+  'Opções',
+]
+function camp(tab = 0) {
+  if (s.choices.length < Math.floor(s.n / 36)) return decision()
+  save()
+  b = null
+  const m = mission(Math.min(s.n, goal - 1)),
+    c = classes[s.c]
+  const head =
+    '<header>' +
+    row(
+      pic(s.c) +
+        '<div><strong>' +
+        s.name +
+        '</strong><br>' +
+        c[0] +
+        ' • Nv. ' +
+        s.level +
+        '</div>',
+    ) +
+    row('<b>◆ ' + s.gold + ' ouro</b><em>✤ ' + s.herb + ' ervas</em>') +
+    '</header><nav>' +
+    tabs
+      .map((t, i) => btn(t, 'camp(' + i + ')', tab === i ? 'on' : ''))
+      .join('') +
+    '</nav>'
+  page(head + [journey, roster, talents, shop, home, journal, options][tab](m))
+}
+function journey(m) {
+  const eco = s.ecology[m.r],
+    complete = s.n === goal
+  return (
+    '<div class="split"><div class="stack"><div class="scene card">' +
+    eye('Reino ' + (m.r + 1) + ' • ' + m.land[0]) +
+    '<h2>' +
+    (complete ? 'Depois da maré' : m.area) +
+    '</h2>' +
+    row(
+      btn(
+        complete ? 'Ver final' : 'Partir para o posto ' + (s.post + 1),
+        complete ? 'ending()' : 'play()',
+        'primary',
+      ) + btn('Preparar grupo', 'camp(1)'),
+    ) +
+    '</div>' +
+    card(
+      eye('Capítulo ' + (Math.floor(Math.min(s.n, 215) / 6) + 1) + ' de 36') +
+        '<p>' +
+        m.story +
+        '</p>' +
+        (s.n ? '<p><em>' + discovery(s.n - 1) + '</em></p>' : '') +
+        row(
+          realms
+            .map(
+              (r, i) =>
+                '<small>' +
+                (i < m.r ? '✓ ' : i === m.r ? '◆ ' : '◇ ') +
+                r[0] +
+                '</small>',
+            )
+            .join(' · '),
+        ),
+    ) +
+    '</div><div class="stack">' +
+    card(
+      eye('Missão ' + Math.min(s.n + 1, 216) + ' / 216') +
+        '<h3>' +
+        (complete ? 'O mar se acalma' : m.title) +
+        '</h3>' +
+        (complete
+          ? 'A jornada terminou.'
+          : '<p>' +
+            tasks[m.type] +
+            ' e vença ' +
+            (s.n
+              ? 'seis ondas. Após a terceira, o objetivo pode mudar.'
+              : 'três ondas em cada posto.') +
+            '</p>' +
+            meter(s.post / posts) +
+            '<small>' +
+            s.post +
+            ' de ' +
+            posts +
+            ' postos • ' +
+            (m.k === 5 && m.ch === 5 ? m.land[2] : wardens[m.r][m.ch]) +
+            '</small>') +
+        '<hr>' +
+        eye('Grupo • ' + (1 + s.team.length) + '/4') +
+        row(pic(s.c) + s.team.map((i) => pic(cast[i][1])).join('')) +
+        (!s.team.length ? '<p>Há aliados disponíveis no grupo.</p>' : '') +
+        '<hr>' +
+        eye('Experiência • ' + s.xp + ' / ' + (80 + s.level * 30)) +
+        meter(s.xp / (80 + s.level * 30)) +
+        btn('Talentos • ' + points() + ' pontos', 'camp(2)'),
+    ) +
+    card(
+      eye('Vida em ' + m.land[0]) +
+        '<small>' +
+        eco[0] +
+        ' lebres · ' +
+        eco[1] +
+        ' lobos · ' +
+        eco[2] +
+        ' plantas</small>',
+    ) +
+    '</div></div>'
+  )
+}
+function roster() {
+  return (
+    '<h2>Companhia</h2><p>Você e até três aliados. Cada posto vencido juntos vale um ponto de vínculo. Abra as histórias para ganhar novas cenas e fortalecer os aliados.</p><div class="grid roster">' +
+    cast
+      .map(([name, c, love, title], i) => {
+        let has = s.met.includes(i),
+          inTeam = s.team.includes(i)
+        return card(
+          row(
+            pic(c) +
+              '<div><strong>' +
+              name +
+              (love ? ' ♡' : '') +
+              '</strong><br><small>' +
+              classes[c][0] +
+              '</small></div>',
+          ) +
+            '<hr>' +
+            (available(s, i)
+              ? '<p>' +
+                title +
+                '<br><small>Vínculo ' +
+                s.bond[i] +
+                ' • História ' +
+                s.stories[i] +
+                '/3</small></p><div class="stack">' +
+                btn(
+                  inTeam
+                    ? 'Deixar no acampamento'
+                    : has
+                      ? 'Levar no grupo'
+                      : 'Recrutar',
+                  'recruit(s,' + i + ');camp(1)',
+                  has ? '' : 'primary',
+                  has && !inTeam && s.team.length === 3,
+                ) +
+                btn('Conversar', 'talk(' + i + ')', '', !has) +
+                '</div>'
+              : '<small>Chega após a missão ' + joins[i] + '.</small>'),
+        )
+      })
+      .join('') +
+    '</div>'
+  )
+}
+function talk(i) {
+  const a = cast[i],
+    phase = s.stories[i],
+    date = s.dates[i],
+    need = [0, 3, 8][phase]
+  let body = pic(a[1], 'big') + '<h3>' + a[3] + '</h3>'
+  for (let j = 0; j < phase; j++) body += '<p>' + a[4 + j] + '</p>'
+  let actions = ''
+  if (phase < 3)
+    actions = btn(
+      s.bond[i] < need ? 'Vínculo necessário • ' + need : 'Ouvir a história',
+      'story(s,' + i + ');save();talk(' + i + ')',
+      'primary',
+      s.bond[i] < need,
+    )
+  else if (a[2]) {
+    if (date) body += '<p><em>' + [...outings[i], a[7]][date - 1] + '</em></p>'
+    if (s.spouse === i) body += '<p>' + a[8] + '</p>'
+    else if (s.spouse < 0) {
+      if (date < 3)
+        actions = btn(
+          'Encontro • ' + dateCost(s, i) + ' ervas e vínculo ' + (8 + 4 * date),
+          'dateWith(s,' + i + ');save();talk(' + i + ')',
+          'primary',
+          s.herb < dateCost(s, i) || s.bond[i] < 8 + 4 * date,
+        )
+      else
+        actions = btn(
+          s.house ? 'Pedir em casamento' : 'Compre uma casa para casar',
+          'wedding(' + i + ')',
+          'primary',
+          !s.house,
+        )
+    }
+  }
+  if (phase === 3) {
+    if (s.memories[i])
+      body +=
+        '<hr><b>' +
+        keepsakes[i] +
+        '</b><p>' +
+        personal[i][s.memories[i]] +
+        '</p>'
+    else if (s.bond[i] >= 25) {
+      body += '<hr><p>' + personal[i][0] + '</p>'
+      for (let j of [1, 2])
+        actions += btn(
+          personal[i][j] + (j === 1 ? ' • 250 ouro' : ' • 20 ervas'),
+          'memory(' + i + ',' + j + ')',
+        )
+    } else body += '<p>Desfecho pessoal • alcance vínculo 25.</p>'
+  }
+  dialog(
+    a[0] + ' • Vínculo ' + s.bond[i],
+    a[0],
+    body,
+    actions + btn('Voltar', 'camp(1)'),
+  )
+}
+function wedding(i) {
+  if (!marry(s, i)) return
+  save()
+  dialog(
+    'Casamento',
+    'Duas chaves',
+    pic(cast[i][1], 'big') +
+      '<p>' +
+      cast[i][0] +
+      ' segura sua mão. As alianças foram feitas com o bronze de um sino que nunca mais vai cobrar uma dívida. Ao anoitecer vocês atravessam a porta de casa juntos.</p>',
+    btn('Entrar', 'camp(4)', 'primary'),
+  )
+}
+function home() {
+  let a = cast[s.spouse]
+  return (
+    '<div class="scene card home">' +
+    eye('Vila do Farol') +
+    '<h2>Casa das Hortênsias</h2>' +
+    (!s.house
+      ? btn(
+          'Comprar mobiliada • ' + price + ' ouro',
+          "buy(s,'house');camp(4)",
+          'primary',
+          s.gold < price,
+        )
+      : row(
+          btn('Descansar', 'rest()', 'primary') +
+            (a ? btn('Conversar com ' + a[0], 'talk(' + s.spouse + ')') : ''),
+        )) +
+    '</div>' +
+    card(
+      !s.house
+        ? 'Cama de casal, lareira, mesa para dois e uma pequena biblioteca.'
+        : (a
+            ? row(
+                pic(a[1]) +
+                  '<div><strong>' +
+                  a[0] +
+                  ' mora aqui com você.</strong><br>' +
+                  a[8] +
+                  '</div>',
+              )
+            : 'Você mora aqui. Um futuro cônjuge se mudará para cá.') +
+            '<hr>Descansar aumenta a vida máxima em 18% por ' +
+            (a ? 6 : 3) +
+            ' postos. Bônus restante • ' +
+            s.feast +
+            (a
+              ? '<hr>' +
+                eye('Momentos a dois • ' + s.evenings) +
+                row(
+                  domestic
+                    .map((x, i) => btn(x[0], 'atHome(' + i + ')'))
+                    .join(''),
+                )
+              : ''),
+    )
+  )
+}
+function rest() {
+  s.feast = s.spouse >= 0 ? 6 : 3
+  s.time += 30
+  camp(4)
+  note('Você acordou com energia renovada.')
+}
+function points() {
+  return s.level - 1 - s.skills.reduce((a, b) => a + b, 0)
+}
+function talents() {
+  const c = classes[s.c],
+    list = [
+      ['Domínio', '+7% de dano básico'],
+      [c[5], '−0,42 s na recarga da técnica e −1 s na especial'],
+      [special[s.c], bonus[s.c] + ' e +6% de dano das habilidades'],
+      ['Vigor', '+6% de vida base'],
+      ['Passos leves', '−0,17 s na esquiva'],
+      ['Alquimia', '+5% de cura por erva'],
+    ]
+  return (
+    '<h2>' +
+    c[0] +
+    '</h2><p>' +
+    points() +
+    ' pontos disponíveis. Dois pontos liberam o próximo talento do ramo.</p><div class="grid two">' +
+    ['Combate', 'Sobrevivência']
+      .map((t, j) =>
+        card(
+          eye(t) +
+            list
+              .slice(3 * j, 3 * j + 3)
+              .map(([title, effect], k) => {
+                let i = 3 * j + k,
+                  l = s.skills[i],
+                  locked = k && s.skills[i - 1] < 2
+                return (
+                  '<h3>' +
+                  title +
+                  '</h3><p>' +
+                  effect +
+                  '</p>' +
+                  meter(l / 5) +
+                  btn(
+                    (locked ? 'Bloqueado' : 'Investir') + ' • ' + l + '/5',
+                    'spend(s,' + i + ');camp(2)',
+                    '',
+                    locked || l === 5 || points() < 1,
+                  ) +
+                  '<hr>'
+                )
+              })
+              .join(''),
+        ),
+      )
+      .join('') +
+    '</div>'
+  )
+}
+function shop() {
+  return (
+    '<h2>Mercado da estrada</h2><div class="grid roster">' +
+    [
+      ['gear', 'Arma', '+4% de dano base'],
+      ['armor', 'Armadura', '+4% de vida base'],
+      ['herb', 'Erva', 'Para curas e encontros'],
+    ]
+      .map(([k, t, d]) => {
+        let cost = k === 'herb' ? 15 : (s[k] + 1) * 55,
+          max = k !== 'herb' && s[k] >= 20
+        return card(
+          eye(t) +
+            '<h3>' +
+            s[k] +
+            (k === 'herb' ? ' na bolsa' : ' / 20') +
+            '</h3><p>' +
+            d +
+            '</p>' +
+            btn(
+              max ? 'Máximo' : 'Comprar • ' + cost,
+              "buy(s,'" + k + "');camp(3)",
+              'primary',
+              s.gold < cost || max,
+            ),
+        )
+      })
+      .join('') +
+    '</div>'
+  )
+}
+function journal() {
+  return (
+    '<h2>Crônicas</h2><p>' +
+    s.kills +
+    ' inimigos vencidos • ' +
+    Math.floor(s.time / 60) +
+    ' minutos no mundo</p><div class="stack">' +
+    realms
+      .map((r, i) =>
+        card(
+          eye('Reino ' + (i + 1)) +
+            (i * 36 <= s.n ? crown(i) : '') +
+            '<h3>' +
+            r[0] +
+            ' • ' +
+            r[1] +
+            '</h3>' +
+            (i * 36 > s.n
+              ? 'Ainda não explorado'
+              : r[4]
+                  .split('|')
+                  .map((t, j) =>
+                    i * 36 + j * 6 <= s.n
+                      ? '<p><b>' +
+                        r[3].split('|')[j] +
+                        '</b> — ' +
+                        t +
+                        '</p><ol>' +
+                        reports[i * 6 + j]
+                          .slice(0, limit(s.n - i * 36 - j * 6, 0, 6))
+                          .map((line) => '<li>' + line + '</li>')
+                          .join('') +
+                        '</ol>'
+                      : '',
+                  )
+                  .join('') +
+                (i < s.choices.length
+                  ? '<em>' + r[6 + s.choices[i]] + '</em>'
+                  : '')),
+        ),
+      )
+      .join('') +
+    '</div>'
+  )
+}
+function decision() {
+  save()
+  const r = realms[s.choices.length]
+  dialog(
+    r[1],
+    r[2],
+    crown(s.choices.length) +
+      '<p>' +
+      r[4].split('|')[5] +
+      '</p><p>' +
+      discovery(s.n - 1) +
+      '</p><p>Seu decreto mudará a história do reino.</p>',
+    r[5]
+      .split('|')
+      .map((t, i) => btn(t, 'decree(' + i + ')', i ? '' : 'primary'))
+      .join(''),
+  )
+}
+function decree(i) {
+  const r = realms[s.choices.length]
+  choose(s, i)
+  save()
+  dialog(
+    'Decreto • ' + r[0],
+    r[5].split('|')[i],
+    '<p>' + r[6 + i] + '</p>',
+    btn('Continuar', s.n === goal ? 'ending()' : 'camp()', 'primary'),
+  )
+}
+function ending() {
+  dialog(
+    'Epílogo',
+    'As Seis Marés',
+    realms
+      .map((r, i) => '<p><b>' + r[0] + '</b> — ' + r[6 + s.choices[i]] + '</p>')
+      .join('') +
+      (s.spouse >= 0
+        ? '<p>' +
+          cast[s.spouse][0] +
+          ' espera você com a luz acesa. Desta vez, é só a luz de casa.</p>'
+        : ''),
+    btn('Voltar ao acampamento', 'camp()', 'primary'),
+  )
+}
+function options() {
+  return card(
+    '<h2>Como jogar</h2><p>WASD ou setas para andar. Segure Espaço para atacar o alvo mais próximo ao alcance. Q usa a técnica, E a especial, Shift esquiva, H consome uma erva, Esc pausa. No celular use o controle circular e os botões.</p><p>Desvie das áreas vermelhas. Ande sobre as ervas amarelas para coletar. Nos postos de defesa, mantenha os inimigos fora dos círculos. O jogo salva ao terminar cada posto. Sair no meio reinicia o posto.</p>' +
+      row(
+        btn('Exportar partida', 'backup()', 'primary') +
+          btn('Importar', "$('file').click()") +
+          btn('Tela inicial', 'title()'),
+      ),
+  )
+}
+function release() {
+  keys = {}
+  touch = {}
+  queued = {}
+  stick = [0, 0]
+}
+function play() {
+  $('notice').textContent = ''
+  if (s.n >= goal) return ending()
+  b = battle(s)
+  ground = null
+  release()
+  const c = classes[s.c]
+  app.innerHTML =
+    '<div class="arena"><div class="hud"><div id="health"></div><div id="status"></div>' +
+    btn('Ⅱ Pausa', 'pause()') +
+    '</div><canvas id="world" width="1080" height="760"></canvas><div class="actions"><div id="stick"><i></i></div>' +
+    ['attack', 'q', 'e', 'dash', 'h']
+      .map(
+        (k, i) =>
+          '<button class="' +
+          (i ? '' : 'primary') +
+          '" data-key="' +
+          k +
+          '" id="' +
+          k +
+          '">' +
+          ['Atacar • Espaço', c[5], c[6], 'Esquiva', 'Curar'][i] +
+          '</button>',
+      )
+      .join('') +
+    '</div></div>'
+  for (let el of app.querySelectorAll('[data-key]')) {
+    const key = el.dataset.key
+    el.onpointerdown = (e) => {
+      el.setPointerCapture(e.pointerId)
+      touch[key] = true
+      queued[key] = true
+      el.classList.add('pressed')
+    }
+    el.onlostpointercapture =
+      el.onpointerup =
+      el.onpointercancel =
+        () => {
+          touch[key] = false
+          el.classList.remove('pressed')
+        }
+  }
+  const pad = $('stick')
+  pad.onpointerdown = (e) => {
+    pad.setPointerCapture(e.pointerId)
+    pad.onpointermove(e)
+  }
+  pad.onpointermove = (e) => {
+    if (!pad.hasPointerCapture(e.pointerId)) return
+    const r = pad.getBoundingClientRect(),
+      x = e.clientX - r.left - r.width / 2,
+      y = e.clientY - r.top - r.height / 2,
+      d = Math.max(32, Math.hypot(x, y))
+    stick = [x / d, y / d]
+    pad.firstChild.style.transform =
+      'translate(' + (32 * x) / d + 'px,' + (32 * y) / d + 'px)'
+  }
+  pad.onlostpointercapture = () => {
+    stick = [0, 0]
+    pad.firstChild.style.transform = ''
+  }
+  render($('world'), s, b)
+  hud()
+  if (s.n % 36 === 35 && s.post === posts - 1) royalIntro()
+  else if (!s.n && !s.post) pause(true)
+  else resume()
+}
+function hud() {
+  const p = b.p,
+    c = classes[p.c]
+  $('health').innerHTML =
+    '♥ ' +
+    Math.ceil(p.hp) +
+    '/' +
+    p.max +
+    ' · ✤ ' +
+    s.herb +
+    ' · Posto ' +
+    (s.post + 1) +
+    '/' +
+    posts +
+    meter(p.hp / p.max)
+  $('status').textContent =
+    tasks[b.type] +
+    ([3, 5].includes(b.type) ? '' : ' ' + b.done + '/3') +
+    ' · Onda ' +
+    b.wave +
+    '/' +
+    b.maxWaves +
+    ' · ' +
+    b.enemies.length +
+    ' vivos'
+  for (const [k, labelText, cd] of [
+    ['q', 'Q • ' + c[5], p.q],
+    ['e', 'E • ' + c[6], p.e],
+    ['dash', 'Shift • Esquiva', p.dash],
+    ['h', 'H • Curar', p.pot],
+  ]) {
+    const el = $(k)
+    el.textContent = cd > 0 ? Math.ceil(cd) + ' s' : labelText
+    el.style.opacity = cd > 0 ? 0.63 : 1
+  }
+}
+function pause(intro = false) {
+  if (!b || b.end || $('pause')) return
+  active = false
+  release()
+  const el = document.createElement('div')
+  el.id = 'pause'
+  el.className = 'overlay'
+  el.innerHTML =
+    '<div class="panel">' +
+    eye(b.m.title) +
+    '<h2>' +
+    (intro ? 'Primeira batalha' : 'Pausa') +
+    '</h2><p>' +
+    tasks[b.type] +
+    '. ' +
+    [
+      'Aproxime-se das pedras roxas e ataque.',
+      'Entre nos três círculos marcados SOS.',
+      'Passe cinco segundos em cada zona sem inimigos dentro.',
+      'Procure os sobreviventes nos cantos do mapa.',
+      'Entre nos círculos 1, 2 e 3 nessa ordem.',
+      'Na última onda, desvie da técnica do comandante.',
+    ][b.type] +
+    ' Vença também as ' +
+    b.maxWaves +
+    ' ondas.</p><p>' +
+    conditions[b.m.r].join(' • ') +
+    '</p><p>Ande com WASD ou o controle circular. Segure Atacar ou Espaço para acertar o inimigo mais próximo. Saia das áreas vermelhas antes que explodam.</p><p><b>Q • ' +
+    classes[s.c][5] +
+    '</b> — ' +
+    classes[s.c][7] +
+    ' E ativa a especial. Shift esquiva e H cura.</p>' +
+    row(
+      btn(intro ? 'Lutar' : 'Retomar', 'resume()', 'primary') +
+        btn('Voltar ao acampamento', 'camp()'),
+    ) +
+    '</div>'
+  app.appendChild(el)
+}
+function resume() {
+  if (active) return
+  $('pause')?.remove()
+  active = true
+  last = performance.now()
+  requestAnimationFrame(frame)
+}
+function frame(now) {
+  if (!active || !b) return
+  const dt = Math.max(0, Math.min(0.08, (now - last) / 1000))
+  last = now
+  const pressed = (...k) => (k.some((x) => keys[x]) ? 1 : 0)
+  const input = {
+    x: stick[0] + pressed('d', 'arrowright') - pressed('a', 'arrowleft'),
+    y: stick[1] + pressed('s', 'arrowdown') - pressed('w', 'arrowup'),
+    attack: keys[' '],
+    dash: keys.shift,
+    q: keys.q,
+    e: keys.e,
+    h: keys.h,
+  }
+  for (let k in touch) if (touch[k] || queued[k]) input[k] = true
+  if (dt > 0) queued = {}
+  for (let i = 0; i < Math.ceil(dt / 0.02); i++)
+    step(s, b, input, dt / Math.ceil(dt / 0.02))
+  render($('world'), s, b)
+  if (Math.floor(b.elapsed * 10) !== Math.floor((b.elapsed - dt) * 10)) hud()
+  if (b.end) {
+    active = false
+    release()
+    if (b.end === 'won') save()
+    if (s.choices.length < Math.floor(s.n / 36)) return decision()
+    const won = b.end === 'won'
+    dialog(
+      b.m.title,
+      won
+        ? s.post
+          ? 'Posto conquistado'
+          : 'Missão concluída'
+        : 'O grupo recuou',
+      '<p>' +
+        (won
+          ? 'Você recebeu ' +
+            (22 + b.m.r * 4 + (s.post ? 0 : 85)) +
+            ' de ouro e ' +
+            (s.post ? 45 : 145) +
+            ' de experiência.'
+          : 'O posto continua nas mãos do inimigo. Experimente recrutar aliados e melhorar seus talentos.') +
+        '</p><p>' +
+        (won && !s.post
+          ? '<strong>' +
+            discovery(s.n - 1) +
+            '</strong></p><p>' +
+            mission(s.n).story
+          : won
+            ? 'A seguir • ' + stages[s.post] + ' — ' + tasks[b.m.type]
+            : tips[b.type]) +
+        '</p>',
+      btn(won ? 'Avançar' : 'Tentar de novo', 'play()', 'primary') +
+        btn('Acampamento', 'camp()'),
+    )
+    return
+  }
+  requestAnimationFrame(frame)
+}
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && b && !b.end && !e.repeat) {
+    active ? pause() : resume()
+    return
+  }
+  if (!active) return
+  const k = e.key.toLowerCase()
+  keys[k] = true
+  if (k.startsWith('arrow') || k === ' ') e.preventDefault()
+})
+window.addEventListener('keyup', (e) => (keys[e.key.toLowerCase()] = false))
+window.addEventListener('blur', () => {
+  if (active) pause()
+})
+try {
+  if (localStorage.getItem(slot)) s = parse(localStorage.getItem(slot))
+} catch {
+  note('Não foi possível carregar a partida.')
+}
+title()
+function memory(i, j) {
+  if (s.stories[i] !== 3 || s.memories[i] || s.bond[i] < 25) return
+  s.memories[i] = j
+  if (j === 1) s.gold += 250
+  else s.herb += 20
+  save()
+  talk(i)
+}
+function atHome(i) {
+  if (!s.house || s.spouse < 0) return
+  const a = cast[s.spouse]
+  s.evenings++
+  s.feast = 6
+  s.time += 30
+  save()
+  dialog(
+    'Casa das Hortênsias • ' + a[0],
+    domestic[i][0],
+    pic(a[1], 'big') +
+      '<p>' +
+      domestic[i][1] +
+      '</p><p><em>' +
+      a[8] +
+      '</em></p><small>Vida máxima reforçada pelos próximos seis postos.</small><hr>',
+    btn('Voltar para casa', 'camp(4)', 'primary'),
+  )
+}
+function crown(i) {
+  return (
+    '<i class="pic royal" style="background-position:' +
+    (i % 3) * 50 +
+    '% ' +
+    Math.floor(i / 3) * 100 +
+    '%"></i>'
+  )
+}
+function royalIntro() {
+  const i = b.m.r
+  const el = document.createElement('div')
+  el.id = 'pause'
+  el.className = 'overlay'
+  el.innerHTML =
+    '<div class="panel">' +
+    eye(b.m.land[1]) +
+    crown(i) +
+    '<h2>' +
+    b.m.land[2] +
+    '</h2><p>“' +
+    vows[i] +
+    '”</p><p><b>' +
+    conditions[i][0] +
+    '</b> • ' +
+    conditions[i][1] +
+    '</p>' +
+    row(
+      btn('Enfrentar', 'resume()', 'primary') + btn('Acampamento', 'camp()'),
+    ) +
+    '</div>'
+  app.appendChild(el)
+}
