@@ -1,0 +1,10 @@
+{
+  "name": "as-seis-mares",
+  "private": true,
+  "version": "3.0.0",
+  "scripts": {
+    "start": "python -m http.server 8080",
+    "build": "node scripts/build.cjs",
+    "test": "node tests/engine/test.cjs && node tests/engine/routes.cjs && node tests/engine/fortune_test.cjs && node tests/engine/hunts_test.cjs && node tests/engine/books_test.cjs"
+  }
+}

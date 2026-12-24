@@ -1,6 +1,6 @@
 const fs = require('node:fs'),
   assert = require('node:assert/strict')
-const code = ['lore.js', 'grimoires.js', 'engine.js', 'fortune.js', 'hunts.js']
+const code = ['src/content/lore.js', 'src/game/grimoires.js', 'src/game/engine.js', 'src/game/fortune.js', 'src/game/hunts.js']
   .map((x) => fs.readFileSync(x, 'utf8'))
   .join('\n')
 Function(

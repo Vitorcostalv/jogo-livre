@@ -9,7 +9,7 @@ with sync_playwright() as w:
   errors=[]
   page.on("pageerror",lambda e: errors.append(str(e)))
   page.on("console",lambda m: print(m.text) if m.type=="error" else None)
-  page.set_default_timeout(2500)
+  page.set_default_timeout(15000)
   page.goto(Path(os.getenv("GAME","index.html")).resolve().as_uri())
   def shot(n):
    page.wait_for_timeout(150)

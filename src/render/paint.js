@@ -403,6 +403,10 @@ function person(a, now, main = false) {
   }
 }
 function render(canvas, s, b) {
+  if (stage3D.combat(canvas, b)) {
+    followLens(b)
+    return
+  }
   followLens(b)
   if (!ground) cacheLand(b)
   g = canvas.getContext('2d')

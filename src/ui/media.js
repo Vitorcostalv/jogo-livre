@@ -1,10 +1,10 @@
 const mediaFiles = {
-  hike: 'hike.mp3',
-  parry: 'parry.mp3',
-  ember: 'ember.mp3',
-  tide: 'tide.mp3',
-  hearth: 'hearth.mp3',
-  surf: 'surf.mp3',
+  hike: 'assets/audio/hike.mp3',
+  parry: 'assets/audio/parry.mp3',
+  ember: 'assets/audio/ember.mp3',
+  tide: 'assets/audio/tide.mp3',
+  hearth: 'assets/audio/hearth.mp3',
+  surf: 'assets/audio/surf.mp3',
 }
 const tracks = {}
 let muted = false,

@@ -1,14 +1,28 @@
 # jogo-livre • As Seis Marés
 
-![Um farol sobre o vale de Valverde](cover.webp)
+![Um farol sobre o vale de Valverde](assets/images/cover.webp)
 
 Uma onda parou a um palmo da sua janela. Você acordou com uma lâmpada na mão e uma carta escrita com sal. Para descobrir quem a escreveu, atravesse seis reinos e decida quem vai pagar pela próxima maré.
 
-RPG de ação 2D em português para um jogador. O grupo tem um herói e até três aliados controlados pelo jogo. Funciona offline, sem servidor de contas ou instalação de dependências para jogar.
+RPG de ação 3D com câmera inclinada em português para um jogador. O grupo tem um herói e até três aliados controlados pelo jogo. Funciona offline, sem servidor de contas ou instalação de dependências para jogar.
+
+## Como continuar
+Abra **Jornada**. O painel acima das abas indica o posto atual e o que fazer. **Terminar missão com Auto** joga até o fim da missão atual, sem usar ervas automaticamente. Use **Ordens** para autorizar até três curas. Se já venceu quatro postos em Valverde, vá direto à Muralha.
+
+| Posto inicial | Objetivo além das ondas |
+| --- | --- |
+| 1 | Aproxime-se e segure Atacar para destruir cada cristal roxo. |
+| 2 | Entre nos três círculos SOS. |
+| 3 | Derrote as patrulhas. |
+| 4 | Mantenha cada círculo livre de inimigos por cinco segundos. |
+| 5 | Ative os selos em ordem, do 1 ao 3. |
+| 6 | Enfrente o comandante na última onda. |
+
+O caminho dourado leva ao próximo objetivo. Para trocar de aparelho ou de arquivo, exporte o save em **Opções** antes de fechar a versão antiga. Importe a partida na versão nova. Acesso ao armazenamento local pode variar entre navegadores e arquivos.
 
 ## Como jogar
 
-Baixe o [ZIP do repositório](https://github.com/Vitorcostalv/jogo-livre/archive/refs/heads/main.zip), extraia todos os arquivos juntos e abra `index.html` no navegador. Para gerar um HTML portátil com as imagens incorporadas, use `node build.cjs`. Também é possível servir a pasta com `python -m http.server 8080` e abrir [localhost](http://localhost:8080).
+Baixe o [ZIP do repositório](https://github.com/Vitorcostalv/jogo-livre/archive/refs/heads/main.zip), extraia todos os arquivos juntos e abra `index.html` no navegador. Para gerar um HTML portátil com as imagens incorporadas, use `npm run build`. Também é possível servir a pasta com `python -m http.server 8080` e abrir [localhost](http://localhost:8080).
 
 Comece com **Nova jornada**, escolha uma classe e recrute Lia e Bento. Depois da primeira missão, Íris pode ocupar o quarto lugar. Acesse **Jornada**, entre no primeiro posto e destrua os cristais roxos. Quando o círculo vermelho aparecer, saia antes da explosão.
 
@@ -84,12 +98,12 @@ O marcador vermelho leva à fera local. O mapa também permite iniciar uma caça
 
 ## Testes
 
-Consulte [TESTES.md](TESTES.md) para os tempos das 36 campanhas simuladas, o método e os limites dos resultados. Para testar a introdução, o recrutamento, os quatro giros iniciais e os seis postos com as nove classes sem preparar o save, execute `python first_mission.py 9`.
+Consulte [TESTES.md](docs/TESTES.md) para os tempos das 36 campanhas simuladas, o método e os limites dos resultados. Para testar a introdução, o recrutamento, os quatro giros iniciais e os seis postos com as nove classes sem preparar o save, execute `python tests/browser/first_mission.py 9`.
 
 ```sh
-node test.cjs
-node test.cjs --full
-CLASS=2 DT=0.016666666666666666 node test.cjs --full
+node tests/engine/test.cjs
+node tests/engine/test.cjs --full
+CLASS=2 DT=0.016666666666666666 node tests/engine/test.cjs --full
 ```
 
 O primeiro comando verifica regras e joga doze postos. O modo completo executa a simulação de combate até o último decreto. O agente de teste leva Lia e Bento, recruta Íris assim que possível, compra melhorias, investe pontos e envia comandos ao motor. Uma derrota ou um posto acima de 330 segundos interrompe o teste. Os índices de classe vão de 0 a 8 na ordem abaixo.
@@ -99,43 +113,45 @@ Para os testes de interface com Python e Playwright, execute os comandos abaixo.
 ```sh
 python -m pip install playwright
 python -m playwright install chromium
-python smoke.py
+python tests/browser/smoke.py
 ```
 
 O teste de interface usa resoluções de computador e celular, verifica navegação, combate, pausa, salvamento, exportação e importação. Para atingir casamento e epílogo rapidamente, prepara dados de vínculo, dinheiro e progresso e finaliza a última onda por script. O percurso integral pelo combate é testado separadamente no Node.
 
 ## Estrutura
 
-- `lore.js` contém os personagens, classes, capítulos, descobertas e decisões.
-- `engine.js` atualiza o combate, o mundo, a economia e os vínculos.
-- `paint.js` desenha mapas, personagens e efeitos no Canvas.
-- `game.js` controla menus, comandos, partida salva e o ciclo de animação.
-- `style.css` define a apresentação responsiva. As imagens WebP locais contêm a capa, os retratos, a casa e o acampamento.
-
+- `src/render` desenha o combate, os campos e a casa em Three.js. O movimento é no chão. Sem WebGL, o navegador usa a versão em Canvas 2D.
+- `src/game` reúne regras, progressão, mundo, caçadas e sistemas de jogo.
+- `src/ui` contém interface, controles, áudio e vídeo. O mapa geral, os menus e a abertura usam ilustrações 2D.
+- `src/content` contém a história e os dados dos personagens.
+- `assets/images` e `assets/audio` guardam os recursos locais.
+- `vendor/three` contém Three.js r160 e sua licença MIT. Não depende de CDN.
+- `scripts/build.cjs` gera `dist/As-Seis-Mares-3D.html`.
+- `npm test` roda os testes principais do motor. Em `tests/browser`, os testes usam Python e Playwright com Chromium. Execute a partir da raiz. A variável GAME aceita o caminho para a versão portátil.
 
 ### Validação adicional
 
-Execute `node routes.cjs` para validar 120 ordens de decretos, migração dos pontos de progresso, habilidades, vínculos e ordens. O teste de rotas avança os postos diretamente para conferir as transições. Execute `python world_test.py` para testar as viagens em três resoluções no navegador. Use `python endurance.py 120` para percorrer o jogo em tempo real durante 120 segundos.
+Execute `node tests/engine/routes.cjs` para validar 120 ordens de decretos, migração dos pontos de progresso, habilidades, vínculos e ordens. O teste de rotas avança os postos diretamente para conferir as transições. Execute `python tests/browser/world_test.py` para testar as viagens em três resoluções no navegador. Use `python tests/browser/endurance.py 120` para percorrer o jogo em tempo real durante 120 segundos.
 
-O comando `node matrix.cjs` executa campanhas completas com 54 combinações de classe, técnica e formação. Gera registros JSONL. O tempo é do motor, com um agente seguindo uma estratégia fixa. A duração varia conforme as escolhas e a habilidade do jogador.
+O comando `node tests/engine/matrix.cjs` executa campanhas completas com 54 combinações de classe, técnica e formação. Gera registros JSONL. O tempo é do motor, com um agente seguindo uma estratégia fixa. A duração varia conforme as escolhas e a habilidade do jogador.
 
-O comando `python pilot_test.py 54` executa 54 encontros em tempo real, alternando personagens, cenários e resoluções. O teste prepara equipamentos e habilidades para isolar o comportamento da assistência. Uma derrota é um resultado de jogo e fica separada de erros técnicos.
+O comando `python tests/browser/pilot_test.py 54` executa 54 encontros em tempo real, alternando personagens, cenários e resoluções. O teste prepara equipamentos e habilidades para isolar o comportamento da assistência. Uma derrota é um resultado de jogo e fica separada de erros técnicos.
 
 Os arquivos world.js, house.js e media.js cuidam dos campos, do mapa, da casa, da abertura e do áudio. A arte e as faixas foram criadas para o projeto com ferramentas generativas. Os arquivos privados de continuação do áudio ficam fora do repositório.
 
 ### Roleta, lojas e feras
 
-- `node fortune_test.cjs` mede 100 mil giros iniciais com semente fixa e verifica 500 coleções completas, os limites de gastos e as garantias.
-- `node hunts_test.cjs` testa estoque, misturas, recompensas e as nove classes nas seis caçadas e nas seis duplas com um grupo evoluído.
-- `python market_test.py` testa compras, animação, persistência, cliques repetidos, limite de equipamentos e conclusão da coleção em três tamanhos de tela.
-- `python hunt_test.py 54` usa o botão Auto no navegador. Defina `DUO=1` para os combates em dupla.
-- `PRIZES=1 node matrix.cjs premios.jsonl` testa 54 campanhas com giros, equipando o sabre e o olho da águia assim que saírem e uma das seis habilidades sorteadas. Use um arquivo de saída novo, pois o script acrescenta linhas. A opção `SHARD=1` ou `SHARD=2` executa uma metade por vez.
+- `node tests/engine/fortune_test.cjs` mede 100 mil giros iniciais com semente fixa e verifica 500 coleções completas, os limites de gastos e as garantias.
+- `node tests/engine/hunts_test.cjs` testa estoque, misturas, recompensas e as nove classes nas seis caçadas e nas seis duplas com um grupo evoluído.
+- `python tests/browser/market_test.py` testa compras, animação, persistência, cliques repetidos, limite de equipamentos e conclusão da coleção em três tamanhos de tela.
+- `python tests/browser/hunt_test.py 54` usa o botão Auto no navegador. Defina `DUO=1` para os combates em dupla.
+- `PRIZES=1 node tests/engine/matrix.cjs premios.jsonl` testa 54 campanhas com giros, equipando o sabre e o olho da águia assim que saírem e uma das seis habilidades sorteadas. Use um arquivo de saída novo, pois o script acrescenta linhas. A opção `SHARD=1` ou `SHARD=2` executa uma metade por vez.
 
 ### Testes de campanha e salvamento
 
-- `PRIZES=1 SIEGES=1 node matrix.cjs travessias.jsonl` testa as nove classes em cada plano. Com `PERKS=1`, equipa também as recompensas pessoais de Lia, Bento e Íris e troca os poderes procurados na roleta.
-- `python siege_test.py 18` alterna escolta e sabotagem nos seis reinos. `python march_test.py 6` testa a marcha em uma missão por reino, reduzindo a vida no início de cada posto para testar o limite de cura.
-- `python trails_test.py 48` percorre as duas escolhas de cada aliado pelo minimapa com equipe preparada. `python camera_test.py` testa toque, foco e rotação de tela. `python slots_test.py` testa separação de saves e cancelamento de cópia.
+- `PRIZES=1 SIEGES=1 node tests/engine/matrix.cjs travessias.jsonl` testa as nove classes em cada plano. Com `PERKS=1`, equipa também as recompensas pessoais de Lia, Bento e Íris e troca os poderes procurados na roleta.
+- `python tests/browser/siege_test.py 18` alterna escolta e sabotagem nos seis reinos. `python tests/browser/march_test.py 6` testa a marcha em uma missão por reino, reduzindo a vida no início de cada posto para testar o limite de cura.
+- `python tests/browser/trails_test.py 48` percorre as duas escolhas de cada aliado pelo minimapa com equipe preparada. `python tests/browser/camera_test.py` testa toque, foco e rotação de tela. `python tests/browser/slots_test.py` testa separação de saves e cancelamento de cópia.
 
 ## Livros e conquistas
 
@@ -154,4 +170,4 @@ As 24 conquistas liberam títulos. Escolha um em **Conquistas** para receber o b
 
 Partidas antigas recebem conquistas pelos dados já presentes no save. Aparos, maior sequência e usos de livros começam a contar nesta edição. Use **Opções → Exportar partida** na versão anterior e **Importar partida** na nova.
 
-Os testes adicionais são `node books_test.cjs` e `python books_ui.py`. O relatório de duração em TESTES.md é da edição anterior à inclusão de livros e títulos.
+Os testes adicionais são `node tests/engine/books_test.cjs` e `python tests/browser/books_ui.py`. O relatório de duração em TESTES.md é da edição anterior à inclusão de livros e títulos.

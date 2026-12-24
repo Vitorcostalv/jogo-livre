@@ -200,7 +200,7 @@ function title() {
   active = false
   app.innerHTML =
     '<section class="title"><div>' +
-    eye('Crônicas do Farol') +
+    eye('Crônicas do Farol • 3D') +
     '<h1>As Seis<span>Marés</span></h1><div class="ornament">✦</div><div class="stack">' +
     (s ? btn('Continuar • Nv. ' + s.level, 'camp()', 'primary') : '') +
     btn('Nova jornada', 'create(0)', s ? '' : 'primary') +
@@ -261,7 +261,8 @@ function prologue() {
     'Prólogo • A dívida',
     'A lâmpada acesa',
     '<p>Uma onda do tamanho de uma serra parou a um palmo da sua janela. Você acordou segurando uma lâmpada e um bilhete escrito com sal.</p><h3>“Se você ainda lembra de mim, não acenda o farol.”</h3><p>A assinatura se desfez. Lá fora, dois viajantes montaram acampamento. Lia tem um mapa e Bento carrega no escudo o desenho da sua lâmpada.</p><p>Recrute seus primeiros aliados antes de partir.</p>',
-    btn('Encontrar Lia e Bento', 'camp(1)', 'primary'),
+    btn('Encontrar Lia e Bento', 'camp(1)', 'primary') +
+      btn('Recrutar os dois e partir', 'readyParty()'),
   )
 }
 const tabs = [
@@ -286,7 +287,7 @@ function camp(tab = 0) {
   if (pendingCrown(s)) return decision()
   save()
   b = null
-  const m = mission(missionId(s)),
+  const m = { ...mission(missionId(s)), type: currentTask(s) },
     c = classes[s.c]
   const head =
     '<header>' +
@@ -310,7 +311,9 @@ function camp(tab = 0) {
         s.fortune.tokens +
         ' fichas</b>',
     ) +
-    '</header><nav>' +
+    '</header>' +
+    (tab === 0 || tab === 1 ? nextStep(tab) : '') +
+    '<nav>' +
     tabs
       .map((t, i) =>
         btn(
@@ -360,8 +363,8 @@ function journey(m) {
     '</h2>' +
     row(
       btn(
-        complete ? 'Ver final' : 'Partir para o posto ' + (s.post + 1),
-        complete ? 'ending()' : 'play()',
+        complete ? 'Ver final' : 'Ver grupo',
+        complete ? 'ending()' : 'camp(1)',
         'primary',
       ) +
         btn('Explorar', 'explore(s.where)') +
@@ -964,8 +967,16 @@ function play(hunt, duo = false, marchState = null) {
         x: ((e.clientX - box.left) * 1080) / box.width,
         y: ((e.clientY - box.top) * 760) / box.height + 20,
       },
-      t = near(v, b.enemies)
-    b.lock = t && dist(v, t) < 65 && t !== b.lock ? t : null
+      t =
+        e.target.dataset.renderer === 'three'
+          ? stage3D.screenTarget(b, v.x, v.y - 20)
+          : near(v, b.enemies)
+    b.lock =
+      t &&
+      (e.target.dataset.renderer === 'three' || dist(v, t) < 65) &&
+      t !== b.lock
+        ? t
+        : null
   }
   const pad = $('stick')
   pad.onpointerdown = (e) => {
@@ -1034,6 +1045,24 @@ function hud() {
     b.enemies.length +
     ' vivos' +
     (b.chain >= 2 ? ' · ×' + b.chain : '')
+  if (
+    !b.crossing &&
+    ![3, 5].includes(b.type) &&
+    !b.enemies.length &&
+    b.done < 3
+  ) {
+    $('status').textContent =
+      [
+        'Ataque o cristal roxo',
+        'Entre no SOS',
+        'Fique no círculo por 5 s',
+        '',
+        'Entre no selo ' + (b.done + 1),
+      ][b.type] +
+      ' · ' +
+      b.done +
+      '/3'
+  }
   for (const [k, labelText, cd] of [
     ['q', 'Q • ' + c[5], p.q],
     ['e', 'E • ' + c[6], p.e],
@@ -1187,13 +1216,14 @@ function frame(now) {
           ? 'Posto conquistado'
           : 'Missão concluída'
         : 'O grupo recuou',
-      (b.march
-        ? '<p>Marcha • ' +
-          ((s.post || (won ? posts : 0)) - b.march.from) +
-          ' postos conquistados. Ervas usadas automaticamente • ' +
-          b.march.used +
-          '.</p>'
-        : '') +
+      (won ? routeSummary() : '') +
+        (b.march
+          ? '<p>Marcha • ' +
+            ((s.post || (won ? posts : 0)) - b.march.from) +
+            ' postos conquistados. Ervas usadas automaticamente • ' +
+            b.march.used +
+            '.</p>'
+          : '') +
         '<p>' +
         (won
           ? 'Neste posto você recebeu ' +
@@ -1221,10 +1251,7 @@ function frame(now) {
             '</strong></p><p>' +
             mission(missionId(s)).story
           : won
-            ? 'A seguir • ' +
-              stages[s.post] +
-              ' — ' +
-              tasks[b.m.type] +
+            ? directions(currentTask(s)) +
               (hasSiege(s, b.m)
                 ? '. Travessia • ' +
                   planNames[s.plan] +
@@ -1232,7 +1259,16 @@ function frame(now) {
                 : '')
             : tips[b.type]) +
         '</p>',
-      btn(won ? 'Avançar' : 'Tentar de novo', 'play()', 'primary') +
+      btn(
+        won
+          ? s.post
+            ? 'Ir ao posto ' + (s.post + 1) + ' de 6'
+            : 'Iniciar missão ' + (s.n + 1)
+          : 'Tentar de novo',
+        'play()',
+        'primary',
+      ) +
+        (won && s.post ? btn('Terminar missão com Auto', 'march(0)') : '') +
         btn('Acampamento', 'camp()'),
     )
     return
@@ -1406,7 +1442,12 @@ function followLens(b) {
   const w = canvas.clientWidth,
     screen = $('lensBox').clientWidth
   const left = limit(
-    (w * b.p.x) / 1080 - screen / 2,
+    (w *
+      (canvas.dataset.renderer === 'three'
+        ? stage3D.project(b.p.x, b.p.y).x
+        : b.p.x)) /
+      1080 -
+      screen / 2,
     0,
     Math.max(0, w - screen),
   )
@@ -1549,4 +1590,89 @@ function copyGame(i) {
   } catch {
     note('Falha ao copiar. Exporte a partida.')
   }
+}
+
+function directions(type) {
+  return [
+    'Chegue perto de cada cristal roxo e segure Atacar ou Espaço até quebrá-lo.',
+    'Entre nos três círculos SOS para resgatar os prisioneiros.',
+    'Fique cinco segundos em cada círculo. Afaste os inimigos para a contagem andar.',
+    'Elimine as patrulhas. Toque em um inimigo para marcar o alvo.',
+    'Entre nos círculos dourados na ordem 1 → 2 → 3.',
+    'Vença a guarda e o chefe da última onda. Saia das marcas vermelhas.',
+  ][type]
+}
+function readyParty() {
+  for (let id of [0, 1])
+    if (!s.team.includes(id) && s.team.length < 3) recruit(s, id)
+  save()
+  play()
+}
+function routeSummary() {
+  const n = s.post || 6
+  return (
+    '<div class="routeTrack">' +
+    stages
+      .map(
+        (t, i) =>
+          '<span class="' +
+          (i < n ? 'cleared' : i === n ? 'next' : '') +
+          '">' +
+          (i < n ? '✓' : i + 1) +
+          '</span>',
+      )
+      .join('') +
+    '</div><p><b>' +
+    n +
+    ' de 6 postos concluídos.</b> ' +
+    (s.post
+      ? 'Próximo • ' + stages[s.post] + ' · ' + tasks[currentTask(s)]
+      : s.n === 1
+        ? 'Íris já pode entrar no seu grupo. Abra Grupo no acampamento.'
+        : 'Missão seguinte • ' + mission(missionId(s)).title) +
+    '</p>'
+  )
+}
+function nextStep(tab) {
+  if (s.n >= goal) return ''
+  const m = mission(missionId(s)),
+    type = currentTask(s)
+  const recruitFirst = !s.post && !s.n && s.team.length < 2
+  const heading = recruitFirst
+    ? 'Reúna Lia e Bento'
+    : stages[s.post] + ' · ' + tasks[type]
+  const how = recruitFirst
+    ? 'Use o atalho abaixo para entrar na batalha com Lia e Bento. Destrua os três cristais roxos.'
+    : directions(type) +
+      ' Vença as ondas para liberar ' +
+      (s.post === 5 ? 'a próxima missão.' : 'o posto seguinte.')
+  return (
+    '<section class="compass">' +
+    eye(
+      m.land[0] +
+        ' · Missão ' +
+        (s.n + 1) +
+        ' · ' +
+        s.post +
+        '/6 postos concluídos · ' +
+        (s.post === 5 ? 'Falta 1' : 'Faltam ' + (6 - s.post)),
+    ) +
+    '<h3>' +
+    heading +
+    '</h3><p>' +
+    how +
+    '</p>' +
+    row(
+      (recruitFirst
+        ? btn('Recrutar os dois e partir', 'readyParty()', 'primary')
+        : '') +
+        btn(
+          'Partir para o posto ' + (s.post + 1),
+          'play()',
+          recruitFirst ? '' : 'primary',
+        ) +
+        (recruitFirst ? '' : btn('Terminar missão com Auto', 'march(0)')),
+    ) +
+    '</section>'
+  )
 }

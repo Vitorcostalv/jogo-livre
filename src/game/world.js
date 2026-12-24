@@ -356,6 +356,14 @@ function explore(r) {
         dist(closest, point) < 130 ? { x: closest.x, y: closest.y } : point
       return
     }
+    if (canvas.dataset.renderer === 'three') {
+      const pt = stage3D.pick(u, v)
+      const hit = f.places.find((a) => Math.hypot(a.x - pt.x, a.y - pt.y) < 95)
+      f.target = hit
+        ? { x: hit.x, y: hit.y }
+        : { x: limit(pt.x, 20, 1880), y: limit(pt.y, 65, 1225) }
+      return
+    }
     f.target = {
       x: f.left + ((e.clientX - box.left) * 960) / box.width,
       y: f.top + ((e.clientY - box.top) * 560) / box.height,
@@ -420,138 +428,150 @@ function drawField(f) {
     t = f.time
   f.left = limit(f.x - 480, 0, f.w - 960)
   f.top = limit(f.y - 280, 0, f.h - 560)
-  g = c.getContext('2d')
-  g.save()
-  g.translate(-Math.round(f.left), -Math.round(f.top))
-  g.drawImage(f.ground, 0, 0)
-  for (let j = 0; j < 180; j++) {
-    let y = (j * 157 + t * 37) % f.h,
-      x = river(f, y) + Math.cos(j * 324) * 56
-    rect(x - 9, y, 10 + 6 * Math.sin(t + j), 2, '#b9effb88')
-  }
-  for (let x = 790; x < 1130; x += 18) {
-    rect(x, 578, 17, 124, '#885337')
-    rect(x, 584, 15, 110, '#c08d55')
-  }
-  fieldWeather(f)
-  for (let a of f.folk) {
-    let x = a.x + Math.sin(t * 0.42 + a.phase) * 83,
-      y = a.y + Math.cos(t * 0.62 + a.phase) * 26
-    if (Math.abs(x - river(f, y)) < 85) continue
-    if (a.c % 2 === 0)
-      person(
-        {
-          x,
-          y,
-          id: -1,
-          walk: t,
-          c: a.c,
-          hp: 1,
-          max: 1,
-          dir: Math.sign(Math.cos(t * 0.42 + a.phase)),
-          civil: true,
-        },
-        t,
-      )
-    else {
-      oval(x, y, 14, 5, '#12132466')
-      rect(x - 10, y - 11, 20, 11, '#edcf99')
-      rect(x + 5, y - 22, 5, 17, '#fff3dc')
+  if (!stage3D.outside(c, f)) {
+    g = c.getContext('2d')
+    g.save()
+    g.translate(-Math.round(f.left), -Math.round(f.top))
+    g.drawImage(f.ground, 0, 0)
+    for (let j = 0; j < 180; j++) {
+      let y = (j * 157 + t * 37) % f.h,
+        x = river(f, y) + Math.cos(j * 324) * 56
+      rect(x - 9, y, 10 + 6 * Math.sin(t + j), 2, '#b9effb88')
     }
-  }
-  for (const a of f.places) {
-    let x = a.x,
-      y = a.y,
-      tag = ''
-    if (a.type === 'vendor') {
-      stall(a, t)
-      tag = vendors[f.r][a.id]
+    for (let x = 790; x < 1130; x += 18) {
+      rect(x, 578, 17, 124, '#885337')
+      rect(x, 584, 15, 110, '#c08d55')
     }
-    if (a.type === 'hunt') {
-      beastSprite(
-        { x, y, dir: -1, species: f.r, hp: 1, max: 1, boss: true, civil: true },
-        t,
-      )
-      tag = gameHunts[f.r][0]
-    }
-    if (a.type === 'ruin') {
-      pillar(x, y, p)
-      oval(x, y - 103, 9, 12 + Math.sin(t * 4) * 3, '#c9a6ff')
-      tag = 'Ruínas'
-    }
-    if (a.type === 'caravan') {
-      wagon(x, y, t)
-      tag = 'Caravana'
-    }
-    if (a.type === 'mail') {
-      person(
-        { ...a, c: 7, id: 0, walk: -1, hp: 1, max: 1, dir: 1, civil: true },
-        t,
-      )
-      tag = 'Mensageiro'
-    }
-    if (a.type === 'npc' && s.team.includes(a.id)) continue
-    if (a.type === 'npc') {
-      person(
-        {
-          ...a,
-          c: cast[a.id][1],
-          walk: -1,
-          hp: 1,
-          max: 1,
-          dir: -1,
-          civil: true,
-        },
-        t,
-      )
-      tag = cast[a.id][0] + (s.met.includes(a.id) ? ' ✓' : ' +')
-    }
-    if (a.type === 'trace') {
-      tag = 'Pista • ' + cast[a.id][0]
-      for (let j = 0; j < 9; j++) {
-        let ang = j * 0.698 + t
-        oval(x + Math.sin(ang) * 25, y + Math.cos(ang) * 8, 3, 3, '#ff9bcb')
+    fieldWeather(f)
+    for (let a of f.folk) {
+      let x = a.x + Math.sin(t * 0.42 + a.phase) * 83,
+        y = a.y + Math.cos(t * 0.62 + a.phase) * 26
+      if (Math.abs(x - river(f, y)) < 85) continue
+      if (a.c % 2 === 0)
+        person(
+          {
+            x,
+            y,
+            id: -1,
+            walk: t,
+            c: a.c,
+            hp: 1,
+            max: 1,
+            dir: Math.sign(Math.cos(t * 0.42 + a.phase)),
+            civil: true,
+          },
+          t,
+        )
+      else {
+        oval(x, y, 14, 5, '#12132466')
+        rect(x - 10, y - 11, 20, 11, '#edcf99')
+        rect(x + 5, y - 22, 5, 17, '#fff3dc')
       }
-      label('✦', x, y - 12 + Math.sin(t * 3) * 6, '#ff9bcb', 34)
     }
-    if (a.type === 'chest') {
-      rect(x - 19, y - 28, 38, 28, '#5f351f')
-      rect(x - 19, y - 17, 38, 5, '#ffca61')
-      rect(x - 5, y - 19, 10, 10, '#fff3bc')
-      tag = s.relics.includes(a.id) ? 'Vazio' : 'Relíquia'
+    for (const a of f.places) {
+      let x = a.x,
+        y = a.y,
+        tag = ''
+      if (a.type === 'vendor') {
+        stall(a, t)
+        tag = vendors[f.r][a.id]
+      }
+      if (a.type === 'hunt') {
+        beastSprite(
+          {
+            x,
+            y,
+            dir: -1,
+            species: f.r,
+            hp: 1,
+            max: 1,
+            boss: true,
+            civil: true,
+          },
+          t,
+        )
+        tag = gameHunts[f.r][0]
+      }
+      if (a.type === 'ruin') {
+        pillar(x, y, p)
+        oval(x, y - 103, 9, 12 + Math.sin(t * 4) * 3, '#c9a6ff')
+        tag = 'Ruínas'
+      }
+      if (a.type === 'caravan') {
+        wagon(x, y, t)
+        tag = 'Caravana'
+      }
+      if (a.type === 'mail') {
+        person(
+          { ...a, c: 7, id: 0, walk: -1, hp: 1, max: 1, dir: 1, civil: true },
+          t,
+        )
+        tag = 'Mensageiro'
+      }
+      if (a.type === 'npc' && s.team.includes(a.id)) continue
+      if (a.type === 'npc') {
+        person(
+          {
+            ...a,
+            c: cast[a.id][1],
+            walk: -1,
+            hp: 1,
+            max: 1,
+            dir: -1,
+            civil: true,
+          },
+          t,
+        )
+        tag = cast[a.id][0] + (s.met.includes(a.id) ? ' ✓' : ' +')
+      }
+      if (a.type === 'trace') {
+        tag = 'Pista • ' + cast[a.id][0]
+        for (let j = 0; j < 9; j++) {
+          let ang = j * 0.698 + t
+          oval(x + Math.sin(ang) * 25, y + Math.cos(ang) * 8, 3, 3, '#ff9bcb')
+        }
+        label('✦', x, y - 12 + Math.sin(t * 3) * 6, '#ff9bcb', 34)
+      }
+      if (a.type === 'chest') {
+        rect(x - 19, y - 28, 38, 28, '#5f351f')
+        rect(x - 19, y - 17, 38, 5, '#ffca61')
+        rect(x - 5, y - 19, 10, 10, '#fff3bc')
+        tag = s.relics.includes(a.id) ? 'Vazio' : 'Relíquia'
+      }
+      if (a.type === 'well') {
+        oval(x, y, 44, 24, '#626880')
+        oval(x, y, 34, 17, '#58b5c8')
+        tag = 'Fonte'
+      }
+      if (a.type === 'gate') {
+        pillar(x, y, p)
+        tag = 'Missões'
+      }
+      if (a.type === 'lodge') tag = 'Pousada'
+      label(
+        tag,
+        x,
+        y -
+          (a.type === 'hunt'
+            ? 122
+            : a.type === 'vendor'
+              ? 92
+              : a.type === 'ruin'
+                ? 130
+                : a.type === 'gate'
+                  ? 115
+                  : a.type === 'mail' || a.type === 'npc'
+                    ? 75
+                    : 49) +
+          Math.sin(t * 3) * 4,
+        '#fff5bd',
+        16,
+      )
     }
-    if (a.type === 'well') {
-      oval(x, y, 44, 24, '#626880')
-      oval(x, y, 34, 17, '#58b5c8')
-      tag = 'Fonte'
-    }
-    if (a.type === 'gate') {
-      pillar(x, y, p)
-      tag = 'Missões'
-    }
-    if (a.type === 'lodge') tag = 'Pousada'
-    label(
-      tag,
-      x,
-      y -
-        (a.type === 'hunt'
-          ? 122
-          : a.type === 'vendor'
-            ? 92
-            : a.type === 'ruin'
-              ? 130
-              : a.type === 'gate'
-                ? 115
-                : a.type === 'mail' || a.type === 'npc'
-                  ? 75
-                  : 49) +
-        Math.sin(t * 3) * 4,
-      '#fff5bd',
-      16,
-    )
+    fieldParty(f, t)
+    g.restore()
   }
-  fieldParty(f, t)
-  g.restore()
+  g = c.getContext('2d')
   rect(797, 10, 154, 105, '#091923d9')
   for (let a of f.places)
     rect(

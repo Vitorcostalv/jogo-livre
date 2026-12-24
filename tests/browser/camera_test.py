@@ -8,7 +8,7 @@ with sync_playwright() as w:
         page=browser.new_page(viewport=dict(width=width,height=height),has_touch=True,is_mobile=True)
         errors=[]
         page.on('pageerror',lambda e:errors.append(str(e)))
-        page.set_default_timeout(5000)
+        page.set_default_timeout(12000)
         page.goto(Path(os.getenv("GAME","index.html")).resolve().as_uri())
         page.get_by_text('Nova jornada',exact=True).click()
         page.evaluate("""()=>{
@@ -23,7 +23,8 @@ with sync_playwright() as w:
         }""")
         pos=page.evaluate("""()=>{
           const rect=$('world').getBoundingClientRect(),e=b.enemies[0]
-          return [rect.left+e.x*rect.width/1080,rect.top+(e.y-20)*rect.height/760]
+          const hit=stage3D.project(e.x,e.y,30)
+          return [rect.left+hit.x*rect.width/1080,rect.top+hit.y*rect.height/760]
         }""")
         page.touchscreen.tap(*pos)
         assert page.evaluate('b.lock===b.enemies[0]'),errors

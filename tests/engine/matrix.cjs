@@ -30,7 +30,7 @@ for (let mode of variants)
         STANCE: String(stance),
         DT: String(1 / 60),
       }
-      const run = spawnSync(process.execPath, ['test.cjs', '--full'], {
+      const run = spawnSync(process.execPath, ['tests/engine/test.cjs', '--full'], {
         env,
         encoding: 'utf8',
         timeout: 480000,

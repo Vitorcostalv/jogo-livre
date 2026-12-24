@@ -1,12 +1,12 @@
 const fs = require('node:fs'),
   assert = require('node:assert/strict')
 const source = [
-  'lore.js',
-  'grimoires.js',
-  'engine.js',
-  'fortune.js',
-  'world.js',
-  'ruins.js',
+  'src/content/lore.js',
+  'src/game/grimoires.js',
+  'src/game/engine.js',
+  'src/game/fortune.js',
+  'src/game/world.js',
+  'src/game/ruins.js',
 ]
   .map((f) => fs.readFileSync(f, 'utf8'))
   .join('\n')

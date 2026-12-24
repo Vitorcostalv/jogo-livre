@@ -40,6 +40,8 @@ function inside() {
       x: ((e.clientX - box.left) * 960) / box.width,
       y: ((e.clientY - box.top) * 560) / box.height,
     }
+    if (e.target.dataset.renderer === 'three')
+      Object.assign(point, stage3D.pick(point.x, point.y))
     let obj = furniture.find(
       (v) =>
         Math.abs(v.x - point.x) < v.w / 2 &&
@@ -160,124 +162,127 @@ function drawRoom(r) {
   g = $('field').getContext('2d')
   const t = r.time,
     color = furnishing[s.decor || 0]
-  rect(0, 0, 960, 560, '#101620')
-  for (let j = 0; j < 16; j++)
-    for (let i = 0; i < 10; i++) {
-      const x = 26 + i * 103 - (j % 2) * 40,
-        y = 156 + j * 24
-      rect(x, y, 102, 23, (i + j) % 2 ? '#86523b' : '#915e40')
-      rect(x + 12, y + 4, 56, 2, '#f0b97c22')
+  const three = stage3D.interior($('field'), r)
+  if (!three) {
+    rect(0, 0, 960, 560, '#101620')
+    for (let j = 0; j < 16; j++)
+      for (let i = 0; i < 10; i++) {
+        const x = 26 + i * 103 - (j % 2) * 40,
+          y = 156 + j * 24
+        rect(x, y, 102, 23, (i + j) % 2 ? '#86523b' : '#915e40')
+        rect(x + 12, y + 4, 56, 2, '#f0b97c22')
+      }
+    for (let i = 0; i < 18; i++) {
+      rect(24 + i * 51, 24, 49, 145, i % 2 ? '#684030' : '#774832')
+      rect(27 + i * 51, 24, 3, 143, '#8e5942')
     }
-  for (let i = 0; i < 18; i++) {
-    rect(24 + i * 51, 24, 49, 145, i % 2 ? '#684030' : '#774832')
-    rect(27 + i * 51, 24, 3, 143, '#8e5942')
-  }
-  for (const x of [13, 919]) rect(x, 16, 28, 524, '#39262a')
-  rect(15, 10, 930, 20, '#533228')
-  rect(15, 153, 930, 19, '#482c28')
-  rect(13, 522, 932, 20, '#3c2527')
-  rect(351, 522, 114, 20, '#a07143')
-  for (const x of [129, 550]) {
-    rect(x - 10, 38, 118, 110, '#45282a')
-    rect(x, 43, 98, 96, '#314867')
-    oval(x + 60, 75, 19, 19, '#fff3be')
-    for (let k = 0; k < 25; k++) {
-      let y = 45 + ((k * 49 + t * 105) % 88)
-      rect(x + ((k * 59) % 95), y, 2, 7, '#a6e7ff77')
+    for (const x of [13, 919]) rect(x, 16, 28, 524, '#39262a')
+    rect(15, 10, 930, 20, '#533228')
+    rect(15, 153, 930, 19, '#482c28')
+    rect(13, 522, 932, 20, '#3c2527')
+    rect(351, 522, 114, 20, '#a07143')
+    for (const x of [129, 550]) {
+      rect(x - 10, 38, 118, 110, '#45282a')
+      rect(x, 43, 98, 96, '#314867')
+      oval(x + 60, 75, 19, 19, '#fff3be')
+      for (let k = 0; k < 25; k++) {
+        let y = 45 + ((k * 49 + t * 105) % 88)
+        rect(x + ((k * 59) % 95), y, 2, 7, '#a6e7ff77')
+      }
+      rect(x + 45, 42, 7, 97, '#674137')
+      rect(x, 90, 98, 6, '#674137')
+      for (const d of [0, 78]) rect(x + d, 40, 19 + Math.sin(t) * 3, 102, color)
     }
-    rect(x + 45, 42, 7, 97, '#674137')
-    rect(x, 90, 98, 6, '#674137')
-    for (const d of [0, 78]) rect(x + d, 40, 19 + Math.sin(t) * 3, 102, color)
-  }
-  rect(300, 240, 453, 239, '#503431')
-  rect(306, 246, 441, 227, color)
-  for (let x = 310; x < 740; x += 24)
-    for (let y of [256, 454]) rect(x, y, 14, 7, '#f9cb89')
-  rect(91, 176, 178, 150, '#49322d')
-  rect(98, 181, 164, 128, '#e6c898')
-  for (let x of [106, 188]) rect(x, 186, 67, 33, '#ffebbf')
-  rect(100, 226, 160, 79, color)
-  rect(100, 237, 160, 7, '#efb771')
-  rect(360, 40, 155, 158, '#3c2525')
-  for (let j = 0; j < 3; j++)
-    for (let k = 0; k < 11; k++) {
-      let h = 24 + ((k * 7 + j * 4) % 16)
-      rect(
-        368 + 13 * k,
-        85 + 46 * j - h,
-        11,
-        h,
-        ['#bf7650', '#448083', '#d5ac64', '#8f4451'][(k + j) % 4],
+    rect(300, 240, 453, 239, '#503431')
+    rect(306, 246, 441, 227, color)
+    for (let x = 310; x < 740; x += 24)
+      for (let y of [256, 454]) rect(x, y, 14, 7, '#f9cb89')
+    rect(91, 176, 178, 150, '#49322d')
+    rect(98, 181, 164, 128, '#e6c898')
+    for (let x of [106, 188]) rect(x, 186, 67, 33, '#ffebbf')
+    rect(100, 226, 160, 79, color)
+    rect(100, 237, 160, 7, '#efb771')
+    rect(360, 40, 155, 158, '#3c2525')
+    for (let j = 0; j < 3; j++)
+      for (let k = 0; k < 11; k++) {
+        let h = 24 + ((k * 7 + j * 4) % 16)
+        rect(
+          368 + 13 * k,
+          85 + 46 * j - h,
+          11,
+          h,
+          ['#bf7650', '#448083', '#d5ac64', '#8f4451'][(k + j) % 4],
+        )
+      }
+    rect(683, 60, 180, 151, '#5b5260')
+    rect(698, 70, 150, 120, '#77646a')
+    rect(714, 98, 116, 98, '#261723')
+    rect(671, 60, 204, 14, '#ab8153')
+    for (let j = 0; j < 13; j++) {
+      let x = 727 + j * 7,
+        h = 22 + Math.sin(j + t * 6) * 11 + Math.abs(Math.cos(t * 4 + j)) * 23
+      oval(x, 175 - h / 2, 9, h / 2, '#ff6633')
+      oval(x, 176 - h / 4, 7, h / 3, '#ffd670')
+    }
+    const light = g.createRadialGradient(
+      773,
+      177,
+      13,
+      773,
+      177,
+      220 + Math.sin(t * 4) * 16,
+    )
+    light.addColorStop(0, '#ffb65455')
+    light.addColorStop(1, '#ffba5200')
+    rect(520, 0, 430, 410, light)
+    rect(550, 366, 210, 94, '#573324')
+    rect(550, 352, 210, 91, '#bd7951')
+    for (let x of [594, 708]) {
+      oval(x, 393, 29, 22, '#f4d6a8')
+      oval(x, 393, 21, 15, '#9b4f33')
+    }
+    for (let i = 0; i < 3; i++)
+      oval(
+        595 + Math.sin(t * 2 + i) * 6,
+        377 - ((t * 17 + i * 10) % 30),
+        5,
+        5,
+        '#ffeed65c',
       )
+    rect(111, 421, 110, 65, '#65372b')
+    rect(111, 432, 110, 10, '#d6a655')
+    rect(160, 434, 14, 16, '#ffe496')
+    let cat = r.cat
+    rect(cat.x - 12, cat.y - 13, 25, 13, '#d48a54')
+    rect(cat.x + cat.dir * 10 - 6, cat.y - 22, 14, 13, '#ffce80')
+    line(
+      cat.x - cat.dir * 12,
+      cat.y - 5,
+      cat.x - cat.dir * 19,
+      cat.y - 21 + Math.sin(t * 5) * 4,
+      '#d48a54',
+      5,
+    )
+    if (cat.happy > t) label('♥', cat.x, cat.y - 32, '#ff8079', 20)
+    if (s.spouse >= 0) {
+      person(
+        {
+          ...r.spouse,
+          c: cast[s.spouse][1],
+          civil: true,
+          id: s.spouse,
+          hp: 1,
+          max: 1,
+        },
+        t,
+      )
+      label(cast[s.spouse][0], r.spouse.x, r.spouse.y - 62, '#fff5b3', 14)
     }
-  rect(683, 60, 180, 151, '#5b5260')
-  rect(698, 70, 150, 120, '#77646a')
-  rect(714, 98, 116, 98, '#261723')
-  rect(671, 60, 204, 14, '#ab8153')
-  for (let j = 0; j < 13; j++) {
-    let x = 727 + j * 7,
-      h = 22 + Math.sin(j + t * 6) * 11 + Math.abs(Math.cos(t * 4 + j)) * 23
-    oval(x, 175 - h / 2, 9, h / 2, '#ff6633')
-    oval(x, 176 - h / 4, 7, h / 3, '#ffd670')
+    person({ ...r, c: s.c, civil: true, id: -1, hp: 1, max: 1 }, t)
   }
-  const light = g.createRadialGradient(
-    773,
-    177,
-    13,
-    773,
-    177,
-    220 + Math.sin(t * 4) * 16,
-  )
-  light.addColorStop(0, '#ffb65455')
-  light.addColorStop(1, '#ffba5200')
-  rect(520, 0, 430, 410, light)
-  rect(550, 366, 210, 94, '#573324')
-  rect(550, 352, 210, 91, '#bd7951')
-  for (let x of [594, 708]) {
-    oval(x, 393, 29, 22, '#f4d6a8')
-    oval(x, 393, 21, 15, '#9b4f33')
-  }
-  for (let i = 0; i < 3; i++)
-    oval(
-      595 + Math.sin(t * 2 + i) * 6,
-      377 - ((t * 17 + i * 10) % 30),
-      5,
-      5,
-      '#ffeed65c',
-    )
-  rect(111, 421, 110, 65, '#65372b')
-  rect(111, 432, 110, 10, '#d6a655')
-  rect(160, 434, 14, 16, '#ffe496')
-  let cat = r.cat
-  rect(cat.x - 12, cat.y - 13, 25, 13, '#d48a54')
-  rect(cat.x + cat.dir * 10 - 6, cat.y - 22, 14, 13, '#ffce80')
-  line(
-    cat.x - cat.dir * 12,
-    cat.y - 5,
-    cat.x - cat.dir * 19,
-    cat.y - 21 + Math.sin(t * 5) * 4,
-    '#d48a54',
-    5,
-  )
-  if (cat.happy > t) label('♥', cat.x, cat.y - 32, '#ff8079', 20)
-  if (s.spouse >= 0) {
-    person(
-      {
-        ...r.spouse,
-        c: cast[s.spouse][1],
-        civil: true,
-        id: s.spouse,
-        hp: 1,
-        max: 1,
-      },
-      t,
-    )
-    label(cast[s.spouse][0], r.spouse.x, r.spouse.y - 62, '#fff5b3', 14)
-  }
-  person({ ...r, c: s.c, civil: true, id: -1, hp: 1, max: 1 }, t)
   const objects = [
     ...furniture,
-    { ...cat, name: 'Gato', action: 'Fazer carinho', w: 18, h: 18 },
+    { ...r.cat, name: 'Gato', action: 'Fazer carinho', w: 18, h: 18 },
   ]
   if (s.spouse >= 0)
     objects.push({
@@ -300,7 +305,7 @@ function drawRoom(r) {
   $('roomHint').textContent = r.focus
     ? r.focus.action
     : 'Cama · Estante · Lareira · Mesa · Baú'
-  if (r.focus)
+  if (r.focus && !three)
     label(
       '◆',
       r.focus.x,

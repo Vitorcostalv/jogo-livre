@@ -22,7 +22,7 @@ body:before {
   inset: 0;
   background:
     linear-gradient(90deg, #06131be6, #06131b99),
-    url(cover.webp) center/cover;
+    url(../../assets/images/cover.webp) center/cover;
   z-index: -1;
 }
 button,
@@ -113,7 +113,7 @@ em {
   background:
     linear-gradient(90deg, #03101cd9, transparent 67%),
     linear-gradient(0deg, #050e16b0, transparent 25%),
-    url(cover.webp) center/cover;
+    url(../../assets/images/cover.webp) center/cover;
   display: flex;
   align-items: center;
   padding: 6vh 8vw;
@@ -217,7 +217,7 @@ nav button {
   grid-template-columns: 1fr 1fr;
 }
 .pic {
-  background: url(portraits.webp);
+  background: url(../../assets/images/portraits.webp);
   background-size: 300% 300%;
   width: 66px;
   aspect-ratio: 1;
@@ -271,12 +271,12 @@ input {
   justify-content: end;
   background:
     linear-gradient(0deg, #07151efc 0%, #07151eaa 30%, transparent 80%),
-    url(camp.webp) center/cover;
+    url(../../assets/images/camp.webp) center/cover;
 }
 .home {
   background-image:
     linear-gradient(0deg, #07151efc, #07151e77 30%, transparent 80%),
-    url(home.webp);
+    url(../../assets/images/home.webp);
   min-height: 410px;
 }
 hr {
@@ -520,7 +520,7 @@ hr {
   }
 }
 .royal {
-  background-image: url(royals.webp);
+  background-image: url(../../assets/images/royals.webp);
   background-size: 300% 200%;
   width: clamp(120px, 25vw, 205px);
   margin-bottom: 16px;
@@ -560,7 +560,7 @@ ol {
   }
 }
 .pic.ally {
-  background-image: url(allies.webp);
+  background-image: url(../../assets/images/allies.webp);
 }
 .mapcard {
   aspect-ratio: 16/9;
@@ -569,7 +569,7 @@ ol {
   border: 1px solid var(--line);
   border-radius: 12px;
   overflow: hidden;
-  background: url(atlas.webp) center/cover;
+  background: url(../../assets/images/atlas.webp) center/cover;
   margin-bottom: 12px;
 }
 .port {
@@ -870,7 +870,7 @@ ol {
 .scene.panorama {
   background-image:
     linear-gradient(0deg, #061724 1%, #051524b2 25%, transparent 70%),
-    url(regions.webp);
+    url(../../assets/images/regions.webp);
   background-size:
     100% 100%,
     200% 300%;
@@ -972,11 +972,11 @@ ol {
   }
 }
 .wanderer {
-  background-image: url(wanderers.webp);
+  background-image: url(../../assets/images/wanderers.webp);
   background-size: 300% 200%;
 }
 .beast {
-  background-image: url(beasts.webp);
+  background-image: url(../../assets/images/beasts.webp);
   background-size: 300% 200%;
   width: 130px;
 }
@@ -1164,7 +1164,7 @@ nav button {
 
 .loot {
   display: block;
-  background: url(loot.webp) no-repeat;
+  background: url(../../assets/images/loot.webp) no-repeat;
   background-size: 600% 300%;
   width: 80px;
   aspect-ratio: 1;
@@ -1259,4 +1259,61 @@ nav button {
     padding: 5px 7px;
     font-size: 12px;
   }
+}
+
+.compass {
+  background: linear-gradient(110deg, #092b33f7, #0c1b2edb);
+  border: 1px solid #bf9d54;
+  border-left: 4px solid var(--gold);
+  border-radius: 10px;
+  padding: 18px 22px;
+  margin: 12px 0;
+}
+.compass h3 {
+  margin: 6px 0 4px;
+  font-size: clamp(21px, 3vw, 31px);
+}
+.compass p {
+  margin-bottom: 12px;
+  font-size: 15px;
+}
+.routeTrack {
+  display: flex;
+  gap: 7px;
+  margin: 14px 0;
+}
+.routeTrack span {
+  flex: 1;
+  text-align: center;
+  background: #253643;
+  color: #bdc6cb;
+  padding: 7px;
+  border-radius: 5px;
+}
+.routeTrack .cleared {
+  background: #0d574c;
+  color: #acffda;
+}
+.routeTrack .next {
+  color: #182233;
+  background: var(--gold);
+}
+@media (max-width: 550px) {
+  .compass {
+    padding: 13px;
+  }
+  .compass button {
+    width: 100%;
+  }
+  .compass .eyebrow {
+    font-size: 10px;
+    letter-spacing: 1.3px;
+  }
+}
+
+body:has(.arena) #notice {
+  bottom: 24vh;
+  font-size: 13px;
+  width: max-content;
+  max-width: 90vw;
 }

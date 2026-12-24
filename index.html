@@ -8,23 +8,25 @@
     />
     <meta name="theme-color" content="#0a1720" />
     <title>As Seis Marés • Jogo Livre</title>
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="src/ui/style.css" />
   </head>
   <body>
     <main id="app"></main>
     <input id="file" type="file" accept=".json" hidden />
     <div id="notice" role="status"></div>
-    <script src="lore.js"></script>
-    <script src="grimoires.js"></script>
-    <script src="engine.js"></script>
-    <script src="paint.js"></script>
-    <script src="fortune.js"></script>
-    <script src="hunts.js"></script>
-    <script src="trails.js"></script>
-    <script src="world.js"></script>
-    <script src="ruins.js"></script>
-    <script src="house.js"></script>
-    <script src="media.js"></script>
-    <script src="game.js"></script>
+    <script src="vendor/three/three.min.js"></script>
+    <script src="src/content/lore.js"></script>
+    <script src="src/game/grimoires.js"></script>
+    <script src="src/game/engine.js"></script>
+    <script src="src/render/paint.js"></script>
+    <script src="src/game/fortune.js"></script>
+    <script src="src/game/hunts.js"></script>
+    <script src="src/game/trails.js"></script>
+    <script src="src/game/world.js"></script>
+    <script src="src/game/ruins.js"></script>
+    <script src="src/game/house.js"></script>
+    <script src="src/ui/media.js"></script>
+    <script src="src/render/scene.js"></script>
+    <script src="src/ui/game.js"></script>
   </body>
 </html>

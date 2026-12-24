@@ -1,3 +1,5 @@
+> Histórico da versão 2D. As medições anteriores não validam a duração ou o desempenho da versão 3D. Veja o [guia atual](../README.md).
+
 # Verificação de Marés Livres
 
 24 de dezembro de 2026

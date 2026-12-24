@@ -157,7 +157,7 @@ function finish(s) {
 function battle(s, regionMission = missionId(s)) {
   const m = mission(regionMission),
     rand = rng(54321 + regionMission * 721 + s.post * 12347),
-    type = m.type
+    type = currentTask(s, regionMission)
   const b = {
     m,
     rand,
@@ -1348,4 +1348,8 @@ function securePassage(s, b, n) {
     }
     flash(b, n, '#ff9966', 340, 'Apagão')
   }
+}
+
+function currentTask(s, id = missionId(s)) {
+  return id === 0 ? [0, 1, 3, 2, 4, 5][s.post] : mission(id).type
 }
