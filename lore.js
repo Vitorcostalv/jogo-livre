@@ -854,3 +854,185 @@ const tacticsBook = [
     'Atira em linha. Cruze a marca de lado ou use G no momento do disparo.',
   ],
 ]
+
+cast.push(
+  [
+    'Zaira',
+    1,
+    true,
+    'A capitã sem porto',
+    'Fiz um navio voar. Só esqueci de inventar uma âncora que funcionasse nas nuvens.',
+    'Meu imediato usa tempestades como amarras. Encontrei uma delas presa à torre de uma igreja.',
+    'Aterrissamos no campanário. Agora o navio entrega cartas nas aldeias que perderam as pontes.',
+    'Trouxe duas passagens para ver a lua de cima. A volta fica por sua conta.',
+    'Hoje sonhei que a nossa casa tinha velas.',
+  ],
+  [
+    'Bram',
+    6,
+    false,
+    'O punho aberto',
+    'Na minha arena, cada vencedor recebe uma moeda com o rosto do derrotado. Tenho medo de contar as minhas.',
+    'Uma ourives reconheceu o filho em uma delas. Ela quer os nomes de todos os outros.',
+    'Fizemos um mosaico na entrada da arena. A cada luta, a arquibancada fica um minuto calada.',
+  ],
+  [
+    'Ayla',
+    4,
+    true,
+    'A maré da lua',
+    'A lua está roubando meu sono. Acho que faz isso desde que o templo fechou.',
+    'O reflexo no lago me mostrou a porta do templo. A chave é uma noite inteira sem vigília.',
+    'Dormi até tarde. A lua abriu a porta sozinha e o templo agora acolhe quem não consegue descansar.',
+    'Entre tanta gente, foi a sua voz que me fez dormir tranquila.',
+    'Guardei metade da coberta para você.',
+  ],
+  [
+    'Kiran',
+    5,
+    true,
+    'Pequenas mentiras',
+    'Meu povo diz que raposas não deixam rastros. A verdade é que apagamos nossas pegadas com o rabo.',
+    'Um filhote se perdeu imitando os adultos. Preciso ensiná-lo a deixar uma trilha.',
+    'Pintamos as patas com tinta de amora. Há pegadas roxas por toda a aldeia e ninguém mais se perdeu.',
+    'Se eu deixar uma trilha até você, promete que não vai apagá-la?',
+    'A tinta de amora saiu do tapete. Quase toda.',
+  ],
+  [
+    'Mina',
+    2,
+    true,
+    'O perfume impossível',
+    'Quero guardar o cheiro do ar um segundo antes da chuva. Preciso de um frasco que ainda não exista.',
+    'Assoprei areia quente dentro de uma concha. O vidro que nasceu dela continua ouvindo o mar.',
+    'O perfume funciona. Meu avô abriu o frasco e lembrou o endereço da primeira casa onde morou.',
+    'Decidi guardar este instante sem usar vidro nenhum.',
+    'O café está pronto. Fiz do jeito que você gosta.',
+  ],
+  [
+    'Dante',
+    3,
+    false,
+    'Um duelo a menos',
+    'Passei trinta anos procurando o homem que partiu esta lâmina. Encontrá-lo é a última promessa que me resta.',
+    'Virei a espada contra o sol. A marca da forja é minha. Eu era o aprendiz que errou a têmpera.',
+    'Devolvi a lâmina ao fogo e fiz uma enxada. Pela primeira vez tenho planos para a primavera.',
+  ],
+)
+Object.assign(outings, {
+  18: [
+    'Zaira ensina você a ler o vento pelas nuvens. Vocês erram juntos a previsão.',
+    'O navio balança de leve enquanto dividem uma fruta no convés.',
+  ],
+  20: [
+    'Ayla desenha a lua crescente na sua palma e fecha seus dedos em torno dela.',
+    'Vocês apagam as velas do templo para ver as estrelas refletidas na pedra.',
+  ],
+  21: [
+    'Kiran deixa pegadas roxas até a fonte e espera você com duas fatias de bolo.',
+    'Vocês correm na chuva e acabam dividindo uma toalha junto da lareira.',
+  ],
+  22: [
+    'Mina mistura canela com laranja para tentar descobrir a cor da sua risada.',
+    'Ela entrega uma flor de vidro. Dentro, uma gotinha de chuva se move sem parar.',
+  ],
+})
+keepsakes.push(
+  'Bússola de nuvens',
+  'Mosaico de bronze',
+  'Lua de cerâmica',
+  'Pegada de amora',
+  'Flor de vidro',
+  'Lâmina sem fio',
+)
+personal.push(
+  [
+    'Zaira precisa de um destino para o correio aéreo.',
+    'Levar as cartas aos portos',
+    'Buscar as vilas isoladas',
+  ],
+  [
+    'Bram ganhou as chaves da arena.',
+    'Criar uma escola',
+    'Abrir o pátio aos artistas',
+  ],
+  [
+    'Ayla quer acolher mais viajantes.',
+    'Construir uma ala nova',
+    'Transformar o pátio em jardim',
+  ],
+  [
+    'Kiran quer ensinar os caminhos da floresta.',
+    'Montar uma trilha',
+    'Desenhar mapas para as famílias',
+  ],
+  [
+    'Mina tem um frasco vazio.',
+    'Guardar a primeira chuva',
+    'Arquivar o perfume do pomar',
+  ],
+  [
+    'Dante encontrou um terreno abandonado.',
+    'Cultivar ervas',
+    'Plantar árvores frutíferas',
+  ],
+)
+const summons = [
+  ['Fenda celeste', 'Uma tempestade atinge até seis inimigos e os paralisa.'],
+  ['Coração de jade', 'Cura 35% da equipe e levanta um aliado caído.'],
+  [
+    'Mar de vidro',
+    'Congela adversários por quatro segundos e estilhaça a proteção.',
+  ],
+  [
+    'Voo do grifo',
+    'Arremessa o grupo inimigo e protege você durante o ataque.',
+  ],
+  [
+    'Aurora rubra',
+    'Seu grupo recebe uma barreira e seus golpes ficam mais rápidos.',
+  ],
+  ['Noite sem fim', 'Amaldiçoa os inimigos próximos e drena vida para você.'],
+]
+const treasures = [
+  ['Couraça de coral', '+25% de vida base'],
+  ['Sabre do poente', '+22% de dano básico'],
+  ['Passo de névoa', 'Esquiva recarrega 0,55 s antes'],
+  ['Cálice da fonte', 'Ervas curam mais 22% da vida'],
+  ['Ampulheta real', 'Especial recarrega 4 s antes'],
+  ['Presa lunar', 'Acertos básicos restauram 1,2% de vida'],
+  ['Olho da águia', '+55 de alcance no ataque básico'],
+  ['Broche da guarda', 'Aliados recebem +18% de vida base'],
+  ['Chave do eclipse', 'A técnica Q recarrega 1 s antes'],
+  ['Manto da vigília', 'Início do posto com 6 s de proteção'],
+  ['Anel da chuva', 'Técnica R recarrega 2 s antes'],
+  ['Brasão do rei', '+30 de ouro por posto conquistado'],
+]
+const gameHunts = [
+  [
+    'Galhardo',
+    'Cervo das raízes',
+    'Círculos de espinhos avançam pelos quatro lados.',
+  ],
+  ['Nácar', 'Serpente do abismo', 'Duas ondas se cruzam no alvo.'],
+  ['Vulco', 'Escorpião da forja', 'O ferrão deixa uma trilha de fogo.'],
+  ['Nival', 'Coruja da nevasca', 'Gelo cai em etapas sobre cada aliado.'],
+  [
+    'Véspera',
+    'Mariposa das sombras',
+    'As asas lançam duas espirais de pó violeta.',
+  ],
+  [
+    'Hélion',
+    'Leão do horizonte',
+    'O rugido traça raios que atravessam o campo.',
+  ],
+]
+const hunters = [
+  ['Espinhal', 'Enraíza o chão em volta do grupo.'],
+  ['Corsário', 'Salta para a sua retaguarda.'],
+  ['Incendiário', 'Faz o solo explodir duas vezes.'],
+  ['Caçadora polar', 'Dispara três lanças paralelas.'],
+  ['Sombra', 'Desaparece e deixa um chamariz.'],
+  ['Arauto', 'Acelera os inimigos ao redor.'],
+]

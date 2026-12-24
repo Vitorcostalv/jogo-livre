@@ -5,9 +5,12 @@ const output = process.argv[2] || 'matrix.jsonl'
 const from = Date.now()
 let count = 0,
   failed = 0
-for (let mode of [0, 1])
-  for (let stance of [0, 1, 2])
+const variants = process.env.PRIZES ? [0, 1, 2, 3, 4, 5] : [0, 1]
+for (let mode of variants)
+  for (let stance of process.env.PRIZES ? [mode % 3] : [0, 1, 2])
     for (let c of [2, 1, 0, 3, 4, 5, 6, 7, 8]) {
+      if (process.env.SHARD && mode % 2 !== Number(process.env.SHARD) - 1)
+        continue
       const stamp = Date.now()
       const env = {
         ...process.env,

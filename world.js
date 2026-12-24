@@ -1,9 +1,13 @@
 // Atlas e persistência das seis frentes de campanha.
 function validateWorld(a) {
+  validateFortune(a)
   const valid = (v, max) => Number.isInteger(v) && v >= 0 && v <= max
   const list = (v, max) => Array.isArray(v) && v.every((i) => valid(i, max))
   const unique = (v) => new Set(v).size === v.length
   if (
+    !list(a.amulets, 5) ||
+    !unique(a.amulets) ||
+    !(a.charm === -1 || a.amulets.includes(a.charm)) ||
     !list(a.rumors, 8) ||
     a.rumors.length !== 6 ||
     !list(a.edicts, 2) ||
@@ -38,7 +42,10 @@ function validateWorld(a) {
     ![a.orders, a.alerts].every(
       (v) =>
         Array.isArray(v) &&
-        v.every((o) => Array.isArray(o) && valid(o[0], 17) && valid(o[1], 2)),
+        v.every(
+          (o) =>
+            Array.isArray(o) && valid(o[0], cast.length - 1) && valid(o[1], 2),
+        ),
     ) ||
     !a.orders.every((o) => valid(o[2], 3) && o[2] > 0) ||
     !Number.isInteger(a.lastPage) ||
@@ -48,6 +55,16 @@ function validateWorld(a) {
     throw Error('Mundo inválido')
 }
 function face(i, cl = '') {
+  if (i >= 18)
+    return (
+      '<i class="pic wanderer ' +
+      cl +
+      '" style="background-position:' +
+      (i % 3) * 50 +
+      '% ' +
+      (i >= 21 ? 100 : 0) +
+      '%"></i>'
+    )
   return pic(cast[i][1], cl + (i >= 9 ? ' ally' : ''))
 }
 function atlas() {
@@ -102,6 +119,7 @@ function portInfo(i) {
       '</p>' +
       row(
         btn('Explorar a região', 'explore(' + i + ')', 'primary') +
+          btn('Caçar ' + gameHunts[i][0], 'huntIntro(' + i + ')') +
           btn(
             'Continuar campanha aqui',
             'travel(s,' + i + ');camp()',
@@ -226,6 +244,10 @@ function explore(r) {
     h = 1240,
     rand = rng(3871 + r * 417)
   const places = [
+    { x: 585, y: 279, type: 'vendor', id: 0 },
+    { x: 1210, y: 680, type: 'vendor', id: 1 },
+    { x: 1620, y: 470, type: 'hunt' },
+    { x: 645, y: 1015, type: 'ruin' },
     { x: 310, y: 515, type: 'mail' },
     { x: 310, y: 290, type: 'chest', id: r * 3 },
     { x: 1470, y: 980, type: 'chest', id: r * 3 + 1 },
@@ -287,6 +309,17 @@ function explore(r) {
   const canvas = $('field')
   canvas.onpointerdown = (e) => {
     const box = canvas.getBoundingClientRect()
+    const u = ((e.clientX - box.left) * 960) / box.width,
+      v = ((e.clientY - box.top) * 560) / box.height
+    if (u >= 797 && v <= 115) {
+      const point = { x: (u - 803) / 0.077, y: (v - 17) / 0.076 }
+      const closest = f.places
+        .slice()
+        .sort((a, b) => dist(point, a) - dist(point, b))[0]
+      f.target =
+        dist(closest, point) < 130 ? { x: closest.x, y: closest.y } : point
+      return
+    }
     f.target = {
       x: f.left + ((e.clientX - box.left) * 960) / box.width,
       y: f.top + ((e.clientY - box.top) * 560) / box.height,
@@ -394,6 +427,22 @@ function drawField(f) {
     let x = a.x,
       y = a.y,
       tag = ''
+    if (a.type === 'vendor') {
+      stall(a, t)
+      tag = vendors[f.r][a.id]
+    }
+    if (a.type === 'hunt') {
+      beastSprite(
+        { x, y, dir: -1, species: f.r, hp: 1, max: 1, boss: true, civil: true },
+        t,
+      )
+      tag = gameHunts[f.r][0]
+    }
+    if (a.type === 'ruin') {
+      pillar(x, y, p)
+      oval(x, y - 103, 9, 12 + Math.sin(t * 4) * 3, '#c9a6ff')
+      tag = 'Ruínas'
+    }
     if (a.type === 'caravan') {
       wagon(x, y, t)
       tag = 'Caravana'
@@ -441,11 +490,17 @@ function drawField(f) {
       tag,
       x,
       y -
-        (a.type === 'gate'
-          ? 115
-          : a.type === 'mail' || a.type === 'npc'
-            ? 75
-            : 49) +
+        (a.type === 'hunt'
+          ? 122
+          : a.type === 'vendor'
+            ? 92
+            : a.type === 'ruin'
+              ? 130
+              : a.type === 'gate'
+                ? 115
+                : a.type === 'mail' || a.type === 'npc'
+                  ? 75
+                  : 49) +
         Math.sin(t * 3) * 4,
       '#fff5bd',
       16,
@@ -460,7 +515,17 @@ function drawField(f) {
       14 + a.y * 0.076,
       6,
       6,
-      a.type === 'npc' ? '#a0ffda' : a.type === 'chest' ? '#ffba53' : '#ccd5f5',
+      a.type === 'hunt'
+        ? '#ff4433'
+        : a.type === 'vendor'
+          ? '#6baaff'
+          : a.type === 'ruin'
+            ? '#d986ff'
+            : a.type === 'npc'
+              ? '#a0ffda'
+              : a.type === 'chest'
+                ? '#ffba53'
+                : '#ccd5f5',
     )
   rect(799 + f.x * 0.077, 13 + f.y * 0.076, 8, 8, '#fff')
   const closest = f.places
@@ -471,6 +536,9 @@ function drawField(f) {
   f.focus = closest
   $('clue').textContent = closest
     ? {
+        vendor: 'Negociar',
+        hunt: 'Caçada',
+        ruin: 'Sala dos espelhos',
         mail: 'Mensageiro',
         caravan: 'Negociar com a caravana',
         npc: cast[closest.id]?.[0],
@@ -479,7 +547,7 @@ function drawField(f) {
         well: 'Colher ervas',
         lodge: 'Descansar',
       }[closest.type]
-    : 'Verde • viajantes   ⬥   Ouro • relíquias'
+    : 'Minimapa · Azul • lojas · Vermelho • fera · Verde • aliados · Roxo • ruínas · Ouro • baús'
 }
 function fieldLoop(f, t) {
   if (field !== f || !$('field')) return
@@ -537,6 +605,9 @@ function interact() {
   const f = field,
     a = f?.focus
   if (!a) return note('Aproxime-se de um marcador.')
+  if (a.type === 'hunt') return huntIntro(f.r)
+  if (a.type === 'vendor') return openShop(f.r, a.id)
+  if (a.type === 'ruin') return ruin(f.r)
   if (a.type === 'caravan') return barter(f.r)
   if (a.type === 'mail') return messenger(f.r)
   if (a.type === 'npc') {
@@ -574,8 +645,9 @@ function interact() {
   } else if (!s.relics.includes(a.id)) {
     s.relics.push(a.id)
     s.gold += 70
+    s.fortune.tokens += 3
     s.fame[f.r]++
-    note(relicNames[a.id] + ' • +70 de ouro')
+    note(relicNames[a.id] + ' • +70 de ouro e 3 fichas')
   } else note('Você já encontrou esta relíquia.')
   save()
 }

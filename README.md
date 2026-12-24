@@ -32,7 +32,7 @@ No celular, arraste o controle circular com uma mão e pressione as ações com 
 
 - Há 36 capítulos, cada um com seis missões e uma descoberta por missão. Cada missão tem seis postos com mapas gerados por semente. A primeira tem três ondas por posto. Nas demais, após a terceira onda, o grupo se recupera parcialmente e o objetivo pode mudar.
 - Os seis tipos de objetivo reaparecem com combinações de terreno, tropas, perigos regionais e comandantes. Destrua cristais, liberte cativos, mantenha círculos livres de adversários, enfrente patrulhas, ative selos na ordem ou derrote a guarda. Os seis decretos dos palácios mudam o epílogo.
-- Há nove classes, dois ramos de talentos por classe, 18 aliados com histórias próprias e 11 romances. Leve um aliado para ganhar vínculo, converse no acampamento e complete as três cenas. Existem encontros aos 8, 12 e 16 pontos de vínculo, com gastos de ervas. O desfecho pessoal aparece aos 25. Depois de três encontros e com uma casa mobiliada comprada por 680 de ouro, é possível casar.
+- Há nove classes, dois ramos de talentos por classe, 24 aliados com histórias próprias e 15 romances. Leve um aliado para ganhar vínculo, converse no acampamento e complete as três cenas. Existem encontros aos 8, 12 e 16 pontos de vínculo, com gastos de ervas. O desfecho pessoal aparece aos 25. Depois de três encontros e com uma casa mobiliada comprada por 680 de ouro, é possível casar.
 - Entre na casa e caminhe até a cama, a estante, a mesa, a lareira ou o baú. O cônjuge circula pelo cômodo e há um gato. O baú troca a decoração. Descansar aumenta a vida por três postos ou seis com o cônjuge. O ciclo de luz, a caça de lebres pelos lobos e a regeneração das plantas afetam os campos. Cada reino guarda suas populações durante a partida.
 - A partida é salva no armazenamento do navegador ao completar um posto e ao fazer alterações no acampamento. Fechar no meio da batalha reinicia aquele posto. Antes de trocar de navegador, mover o arquivo, limpar os dados ou iniciar outra jornada, use **Opções → Exportar partida**. Importe o JSON na tela inicial.
 
@@ -48,6 +48,30 @@ Abra o **Mapa** para viajar livremente entre os cinco primeiros reinos. Cada um 
 - **Talentos** permite escolher entre duas técnicas adicionais por classe. Para aparar, use G nos 420 ms anteriores ao impacto. Um aparo correto reduz a recarga da habilidade de R. O quarto golpe de uma sequência recebe bônus.
 - A abertura pode ser pulada ou revista pelo menu. A reprodução de áudio começa após uma interação. Há trilhas instrumentais para a jornada, as explorações e o lar. Ajuste o volume em Opções.
 
+### Roleta das Marés
+
+Abra **Roleta** no acampamento. Você recebe 20 fichas iniciais, inclusive ao importar um save anterior ao astrolábio. Cada giro custa 5 fichas. Ganhe uma por posto, mais quatro na conclusão de cada missão e três por baú de campo. Também há fichas nas lojas, nos contratos e nas caçadas. Tudo funciona offline, sem compra com dinheiro real.
+
+| Categoria | Chance inicial por giro | Prêmios |
+| --- | ---: | --- |
+| Personagem | 15% | Zaira, Bram, Ayla, Kiran, Mina e Dante |
+| Habilidade | 15% | Seis poderes para o atalho R |
+| Item único | 25% | Doze peças, até duas equipadas |
+| Ouro | 25% | 120 moedas |
+| Ervas | 20% | 7 unidades |
+
+A tela exibe a chance atual antes de girar. Cada exclusivo sai uma única vez. Quando uma categoria esgota, seu peso passa às outras categorias exclusivas proporcionalmente. Dentro de cada categoria os prêmios restantes são equiprováveis. Após três giros comuns seguidos, o próximo sempre traz um exclusivo. Após nove giros sem personagem, o próximo traz um personagem se ainda restar algum. A roleta fecha ao obter os 24 exclusivos. O jogo registra o prêmio antes de animar a roda.
+
+Os viajantes ficam em **Grupo**, inclusive quando a equipe está cheia. Em **Coleção**, equipe as peças e escolha um poder. Escolher uma técnica de classe em **Talentos** volta a usá-la em R.
+
+### Exploração, comércio e caçadas
+
+Toque nos pontos do minimapa para caminhar até eles. Marcadores roxos levam a seis salas de espelhos com um talismã por reino. Nos azuis há duas lojas por região. Compre ervas e misturas na botica ou aprimore equipamento e compre fichas na segunda loja. A última oferta de cada banca volta após três postos. A mistura preparada é consumida ao iniciar a luta, inclusive em caso de retirada.
+
+O marcador vermelho leva à fera local. O mapa também permite iniciar uma caçada. São três ondas, com seis espécies de adversários e um chefe que muda de comportamento ao perder metade da vida. A primeira vitória rende 15 fichas, 200 de ouro e cinco de prestígio. Repetir rende três fichas e 45 de ouro, sem alterar o posto da história.
+
+**Bestiário** registra 33 tipos de inimigo e paga um contrato por entrada. Abates de versões anteriores não entram na contagem. Vencer duas feras vizinhas libera a luta contra a dupla, com 25 fichas e 350 de ouro pela primeira vitória. Há seis pares, incluindo Hélion e Galhardo. Acesse o quadro para receber os prêmios.
+
 ## Testes
 
 ```sh
@@ -56,7 +80,7 @@ node test.cjs --full
 CLASS=2 DT=0.016666666666666666 node test.cjs --full
 ```
 
-O primeiro comando verifica regras e joga doze postos. O modo completo executa a simulação de combate até o último decreto. O agente de teste leva Lia e Bento, recruta Íris assim que possível, compra melhorias, investe pontos e envia comandos ao motor. Uma derrota ou um posto acima de 240 segundos interrompe o teste. Os índices de classe vão de 0 a 8 na ordem abaixo.
+O primeiro comando verifica regras e joga doze postos. O modo completo executa a simulação de combate até o último decreto. O agente de teste leva Lia e Bento, recruta Íris assim que possível, compra melhorias, investe pontos e envia comandos ao motor. Uma derrota ou um posto acima de 330 segundos interrompe o teste. Os índices de classe vão de 0 a 8 na ordem abaixo.
 
 Para os testes de interface com Python e Playwright, execute os comandos abaixo. A variável opcional `CHROMIUM` aponta para um executável local. A variável `GAME` permite testar o HTML portátil.
 
@@ -86,3 +110,11 @@ O comando `node matrix.cjs` executa campanhas completas com 54 combinações de 
 O comando `python pilot_test.py 54` executa 54 encontros em tempo real, alternando personagens, cenários e resoluções. O teste prepara equipamentos e habilidades para isolar o comportamento da assistência. Uma derrota é um resultado de jogo e fica separada de erros técnicos.
 
 Os arquivos world.js, house.js e media.js cuidam dos campos, do mapa, da casa, da abertura e do áudio. A arte e as faixas foram criadas para o projeto com ferramentas generativas. Os arquivos privados de continuação do áudio ficam fora do repositório.
+
+### Roleta, lojas e feras
+
+- `node fortune_test.cjs` mede 100 mil giros iniciais com semente fixa e verifica 500 coleções completas, os limites de gastos e as garantias.
+- `node hunts_test.cjs` testa estoque, misturas, recompensas e as nove classes nas seis caçadas e nas seis duplas com um grupo evoluído.
+- `python market_test.py` testa compras, animação, persistência, cliques repetidos, limite de equipamentos e conclusão da coleção em três tamanhos de tela.
+- `python hunt_test.py 54` usa o botão Auto no navegador. Defina `DUO=1` para os combates em dupla.
+- `PRIZES=1 node matrix.cjs premios.jsonl` testa 54 campanhas com giros, equipando o sabre e o olho da águia assim que saírem e uma das seis habilidades sorteadas. Use um arquivo de saída novo, pois o script acrescenta linhas. A opção `SHARD=1` ou `SHARD=2` executa uma metade por vez.

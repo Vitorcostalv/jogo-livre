@@ -1,6 +1,6 @@
 const fs = require('node:fs'),
   assert = require('node:assert/strict')
-const code = ['lore.js', 'engine.js']
+const code = ['lore.js', 'engine.js', 'fortune.js']
   .map((x) => fs.readFileSync(x, 'utf8'))
   .join('\n')
 Function(
@@ -71,12 +71,20 @@ function suite() {
   s = migrateWorld(start(Number(config.CLASS || 1), 'Teste'))
   s.style = Number(config.ART || 0)
   s.stance = Number(config.STANCE || 0)
+  const draw = rng(12561 + s.c)
   recruit(s, 0)
   recruit(s, 1)
   let failures = 0,
     seconds = 0,
     clears = 0
   while (s.n < (full ? goal : 2)) {
+    if (config.PRIZES) {
+      const f = s.fortune
+      while (drawPrize(s, draw)) {}
+      f.equipped = [1, 6].filter((id) => f.items.includes(id))
+      const magic = Number(config.ART)
+      if (f.powers.includes(magic)) f.magic = magic
+    }
     if (s.n === 1 && s.team.length < 3) recruit(s, 2)
     for (let i of s.team) story(s, i)
     for (let k of [0, 3, 1, 2, 4, 5])
@@ -162,6 +170,11 @@ function suite() {
   }
   console.log({ clears, failures, seconds, mean: seconds / clears })
   if (full) {
+    assert.equal(
+      s.codex.reduce((a, b) => a + b, 0),
+      s.kills,
+    )
+    assert(s.codex.slice(27).every((n) => n === 1))
     assert.equal(s.choices.length, 6)
     assert.equal(failures, 0)
   }

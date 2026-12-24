@@ -44,7 +44,11 @@ function start(c, name) {
 const power = (s) => 1 + s.n * 0.045
 const joins = [0, 0, 1, 8, 36, 54, 72, 108, 144]
 const available = (s, i) =>
-  i >= 9 ? !!s.rescued?.includes(i) : s.n >= joins[i]
+  i >= 18
+    ? !!s.fortune?.heroes.includes(i - 18)
+    : i >= 9
+      ? !!s.rescued?.includes(i)
+      : s.n >= joins[i]
 function recruit(s, i) {
   if (!available(s, i) || !cast[i] || s.orders?.some((o) => o[0] === i)) return
   if (!s.met.includes(i)) s.met.push(i)
@@ -133,7 +137,8 @@ function finish(s) {
     turnWorld(s)
   }
   s.post++
-  s.gold += 22 + m.r * 4
+  s.gold += 22 + m.r * 4 + (owns(s, 11) ? 30 : 0)
+  if (s.fortune) s.fortune.tokens += s.post === posts ? 5 : 1
   s.xp += 45
   if (s.post === posts) {
     s.post = 0
@@ -149,9 +154,9 @@ function finish(s) {
   if (s.feast) s.feast--
   tickNature(s, m.r)
 }
-function battle(s) {
-  const m = mission(missionId(s)),
-    rand = rng(54321 + missionId(s) * 721 + s.post * 12347),
+function battle(s, regionMission = missionId(s)) {
+  const m = mission(regionMission),
+    rand = rng(54321 + regionMission * 721 + s.post * 12347),
     type = m.type
   const b = {
     m,
@@ -189,6 +194,7 @@ function battle(s) {
       classes[c][2] *
         (1 +
           0.035 * s.n +
+          (id < 0 && owns(s, 0) ? 0.25 : id >= 0 && owns(s, 7) ? 0.18 : 0) +
           0.04 * s.armor +
           0.06 * s.skills[3] +
           (s.feast ? 0.18 : 0)) *
@@ -214,6 +220,7 @@ function battle(s) {
   b.party.push(hero(-1, s.c, 540, 495))
   s.team.forEach((i, k) => b.party.push(hero(i, cast[i][1], 465 + k * 75, 560)))
   b.p = b.party[0]
+  if (owns(s, 9)) b.p.inv = 6
   const angle = rand() * 6.28
   b.nodes = Array.from({ length: 3 }, (_, i) => ({
     ...point(
@@ -276,6 +283,7 @@ function toward(b, a, t, d) {
 }
 function spawn(s, b) {
   b.wave++
+  if (b.hunt !== undefined) return huntWave(s, b)
   const last = b.wave === b.maxWaves,
     royal = missionId(s) % 36 === 35 && s.post === posts - 1
   const count =
@@ -372,17 +380,17 @@ function strike(s, b, a, ult) {
   let t = near(a, b.enemies),
     center = a,
     r = ult ? 280 : 175
-  if (c === 0) a.inv = ult ? 5 : 2.5
+  if (c === 0) a.inv = Math.max(a.inv, ult ? 5 : 2.5)
   if (c === 4)
     for (let h of b.party) heal(b, h, h.max * (ult ? 0.65 : 0.24), ult)
   if ([1, 2, 5, 7].includes(c) && t) center = { x: t.x, y: t.y }
   if (c === 3 && t) {
     toward(b, a, t, Math.min(300, dist(a, t)))
-    a.inv = 1
+    a.inv = Math.max(a.inv, 1)
   }
   if (c === 8 && t) {
     toward(b, a, t, Math.min(210, dist(a, t)))
-    a.inv = 1.4
+    a.inv = Math.max(a.inv, 1.4)
   }
   flash(b, center, classes[c][1], r)
   for (let e of b.enemies) {
@@ -401,6 +409,7 @@ function strike(s, b, a, ult) {
 }
 function danger(b, e, t) {
   e.swing = 0.23
+  if (e.species !== undefined) return huntAttack(b, e, t)
   const k = e.kind,
     phase = e.phase,
     rad = [58, 52, 91, 85, 49, 55][k] || 95
@@ -565,7 +574,11 @@ function step(s, b, input, dt) {
   }
   if (input.dash && p.dash <= 0) {
     if (s.c === 3 && s.skills[2]) heal(b, p, p.max * 0.025 * s.skills[2])
-    p.dash = 2.6 - 0.17 * s.skills[4]
+    p.dash =
+      2.6 -
+      0.17 * s.skills[4] -
+      (owns(s, 2) ? 0.55 : 0) -
+      (s.charm === 1 ? 0.35 : 0)
     p.inv = Math.max(0.48, p.inv)
     for (let j = 0; j < 10; j++) {
       flash(b, p, '#afffff', 12)
@@ -575,8 +588,8 @@ function step(s, b, input, dt) {
   move(b, p, input.x || 0, input.y || 0, dt * 194)
   if (input.h && p.pot <= 0 && s.herb && p.hp < p.max) {
     s.herb--
-    p.pot = 6
-    heal(b, p, p.max * (0.4 + 0.05 * s.skills[5]))
+    p.pot = s.charm === 0 ? 4 : 6
+    heal(b, p, p.max * (0.4 + 0.05 * s.skills[5] + (owns(s, 3) ? 0.22 : 0)))
   }
   const shield = b.enemies.find((e) => e.role === 0 && e.shield && e.hp > 0)
   if (shield && (shield.root > 0 || shield.hp < shield.max * 0.5))
@@ -633,15 +646,18 @@ function step(s, b, input, dt) {
     }
     if (a.q <= 0 && (main ? input.q : t && dist(a, t) < Math.max(c[3], 147))) {
       strike(s, b, a, false)
-      a.q = main ? 6 - 0.42 * s.skills[1] : 11
+      a.q = main ? 6 - 0.42 * s.skills[1] - (owns(s, 8) ? 1 : 0) : 11
     }
     if (main && input.e && a.e <= 0) {
       strike(s, b, a, true)
-      a.e = 22 - s.skills[1]
+      a.e = 22 - s.skills[1] - (owns(s, 4) ? 4 : 0)
     }
     if (
       t &&
-      dist(a, t) < c[3] + (main && s.c === 8 ? s.skills[2] * 13 : 0) &&
+      dist(a, t) <
+        c[3] +
+          (main && owns(s, 6) ? 55 : 0) +
+          (main && s.c === 8 ? s.skills[2] * 13 : 0) &&
       a.cd <= 0 &&
       (!main || input.attack)
     ) {
@@ -652,10 +668,12 @@ function step(s, b, input, dt) {
         c[4] *
         power(s) *
         (main
-          ? 40 * (1 + 0.04 * s.gear + 0.07 * s.skills[0])
+          ? 40 *
+            (1 + 0.04 * s.gear + 0.07 * s.skills[0] + (owns(s, 1) ? 0.22 : 0))
           : 16 + s.stories[a.id] * 1.5)
       if (b.rand() < 0.1) dmg *= 1.65
       if (main) {
+        if (owns(s, 5)) p.hp = Math.min(p.max, p.hp + p.max * 0.012)
         b.chain++
         b.chainTime = 1.65
         if (b.chain % 4 === 0) {
@@ -690,6 +708,8 @@ function step(s, b, input, dt) {
   for (let e of b.enemies) {
     if (e.hp <= 0) continue
     e.cd -= dt
+    if (e.veil > 0) e.veil -= dt
+    if (s.charm === 3 && e.root > 0) e.cd += dt * 0.6
     e.root -= dt
     if (e.dot > 0) {
       e.dot -= dt
@@ -750,6 +770,7 @@ function step(s, b, input, dt) {
           b.guard = 0
           b.artCd = Math.max(0, b.artCd - 3)
           b.guardCd = 0.85
+          if (s.charm === 4) heal(b, p, p.max * 0.08)
           flash(b, p, '#85ffff', 24, 'Aparo!')
           if (!z.natural) {
             hit(b, z.source, power(s) * 80)
@@ -799,6 +820,17 @@ function step(s, b, input, dt) {
       for (let a of b.party)
         if (a.hp > 0) a.hp = Math.min(a.max, a.hp + a.max * 0.009 * s.skills[2])
     s.kills++
+    if (s.codex) {
+      const id =
+        e.species !== undefined
+          ? (e.boss ? 15 : 9) + e.species
+          : e.boss
+            ? (e.royal ? 27 : 21) + b.m.r
+            : e.role !== undefined
+              ? 6 + e.role
+              : e.kind
+      s.codex[id]++
+    }
     flash(b, e, '#ffc77d', 45)
     return false
   })
@@ -819,6 +851,13 @@ function step(s, b, input, dt) {
       flash(b, n, '#81ffde', 78, '✓')
     }
   }
+  if (s.charm === 5 && !b.revived) {
+    let fallen = b.party.find((a) => a !== p && a.hp <= 0)
+    if (fallen) {
+      heal(b, fallen, fallen.max * 0.35, true)
+      b.revived = true
+    }
+  }
   if (p.hp <= 0) b.end = 'lost'
   else if (
     !b.enemies.length &&
@@ -827,7 +866,8 @@ function step(s, b, input, dt) {
     !b.zones.some((z) => z.death)
   ) {
     b.end = 'won'
-    finish(s)
+    if (b.hunt !== undefined) rewardHunt(s, b)
+    else finish(s)
   }
 }
 
@@ -843,7 +883,8 @@ function migrateWorld(s) {
     s.reigns = s.choices.map((_, i) => i)
   }
   for (const key of ['bond', 'stories', 'dates', 'memories']) {
-    if (s[key].length === 9) s[key].push(...Array(9).fill(0))
+    if ([9, 18].includes(s[key].length))
+      s[key].push(...Array(cast.length - s[key].length).fill(0))
   }
   s.lastPage ??= s.n - 1
   s.rescued ??= []
@@ -854,6 +895,9 @@ function migrateWorld(s) {
   s.stance ??= 0
   s.style ??= 0
   s.fame ??= realms.map(() => 0)
+  s.amulets ??= []
+  s.charm ??= -1
+  initFortune(s)
   initNews(s)
   return s
 }
@@ -924,6 +968,7 @@ function cue(b, key) {
   if (b.sound) b.sound(key)
 }
 function art(s, b) {
+  if (s.fortune?.magic >= 0) return invoke(s, b)
   const p = b.p,
     c = s.c,
     mode = s.style || 0
@@ -991,7 +1036,7 @@ function art(s, b) {
       p.y = t.y
       t.x = x
       t.y = y
-      p.inv = 1.5
+      p.inv = Math.max(p.inv, 1.5)
       area(p, 190, (e) => {
         e.root = 3
         hitArt(e, 55)
@@ -1000,11 +1045,11 @@ function art(s, b) {
     }
     case 6:
       toward(b, p, t, Math.max(0, dist(p, t) - 30))
-      p.inv = 0.6
+      p.inv = Math.max(p.inv, 0.6)
       hitArt(t, t.hp / t.max < 0.42 ? 202 : 98)
       break
     case 7:
-      p.inv = 2.1
+      p.inv = Math.max(p.inv, 2.1)
       p.dash = 0
       area(p, 240, (e) => {
         e.cd += 2
@@ -1032,7 +1077,7 @@ function art(s, b) {
       area(p, 232, push)
       break
     case 13:
-      b.fury = 6
+      b.fury = Math.max(b.fury, 6)
       break
     case 14:
       area(p, 275, (e) => {
@@ -1073,12 +1118,12 @@ function tactics(s, b, input, dt) {
   b.chainTime -= dt
   if (b.chainTime <= 0) b.chain = 0
   if (input.guard && b.guardCd <= 0) {
-    b.guard = 0.42
+    b.guard = s.charm === 2 ? 0.6 : 0.42
     b.guardCd = 2.4
     flash(b, p, '#76fafa', 55)
   }
   if (input.art && b.artCd <= 0 && art(s, b))
-    b.artCd = 10 - (s.relics?.length || 0) * 0.08
+    b.artCd = 10 - (owns(s, 10) ? 2 : 0) - (s.relics?.length || 0) * 0.08
   if (b.lock && b.lock.hp <= 0) b.lock = null
   for (let a of [...b.party, ...b.enemies]) {
     a.swing = Math.max(0, (a.swing || 0) - dt)

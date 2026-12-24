@@ -240,6 +240,9 @@ const tabs = [
   'Mapa',
   'Ordens',
   'Notícias',
+  'Roleta',
+  'Coleção',
+  'Bestiário',
 ]
 function camp(tab = 0) {
   music(tab === 4 ? 'hearth' : 'tide')
@@ -260,7 +263,15 @@ function camp(tab = 0) {
         s.level +
         '</div>',
     ) +
-    row('<b>◆ ' + s.gold + ' ouro</b><em>✤ ' + s.herb + ' ervas</em>') +
+    row(
+      '<b>◆ ' +
+        s.gold +
+        ' ouro</b><em>✤ ' +
+        s.herb +
+        ' ervas</em><b>◈ ' +
+        s.fortune.tokens +
+        ' fichas</b>',
+    ) +
     '</header><nav>' +
     tabs
       .map((t, i) => btn(t, 'camp(' + i + ')', tab === i ? 'on' : ''))
@@ -279,6 +290,9 @@ function camp(tab = 0) {
         atlas,
         ordersPanel,
         bulletin,
+        roulette,
+        collection,
+        bestiary,
       ][tab](m),
   )
 }
@@ -417,10 +431,12 @@ function roster() {
                 '</div>'
               : i < 9
                 ? '<small>Chega após a missão ' + joins[i] + '.</small>'
-                : btn(
-                    'Procurar em ' + realms[origins[i - 9]][0],
-                    'explore(' + origins[i - 9] + ')',
-                  )),
+                : i >= 18
+                  ? btn('Na roleta', 'camp(10)')
+                  : btn(
+                      'Procurar em ' + realms[origins[i - 9]][0],
+                      'explore(' + origins[i - 9] + ')',
+                    )),
         )
       })
       .join('') +
@@ -570,6 +586,14 @@ function talents() {
     '<h2>' +
     c[0] +
     '</h2>' +
+    (s.fortune.magic >= 0
+      ? card(
+          'R • ' +
+            skillName(s) +
+            ' · Escolha uma técnica abaixo para voltar à classe.',
+        )
+      : '') +
+    charms() +
     card(
       eye('Habilidade ativa • R') +
         '<div class="grid two">' +
@@ -577,8 +601,8 @@ function talents() {
           .map(([n, d], i) =>
             btn(
               n + '<br><small>' + d + '</small>',
-              's.style=' + i + ';camp(2)',
-              s.style === i ? 'on' : '',
+              's.style=' + i + ';s.fortune.magic=-1;camp(2)',
+              s.style === i && s.fortune.magic === -1 ? 'on' : '',
             ),
           )
           .join('') +
@@ -622,6 +646,7 @@ function talents() {
 }
 function shop() {
   return (
+    stockView() +
     '<h2>Mercado da estrada</h2><p>Caravana em ' +
     realms[s.caravan][0] +
     ' · Prestígio local ' +
@@ -785,11 +810,13 @@ function togglePilot() {
       : 'Controle manual',
   )
 }
-function play() {
+function play(hunt, duo = false) {
   music('tide')
   $('notice').textContent = ''
-  if (s.n >= goal) return ending()
-  b = battle(s)
+  if (s.n >= goal && hunt === undefined) return ending()
+  b = hunt === undefined ? battle(s) : huntStart(s, hunt, duo)
+  prepareFight(s, b)
+  save()
   b.sound = effect
   ground = null
   release()
@@ -813,7 +840,7 @@ function play() {
             'Atacar • Espaço',
             c[5],
             c[6],
-            arts[s.c][s.style][0],
+            skillName(s),
             'Aparar',
             'Esquiva',
             'Curar',
@@ -868,7 +895,8 @@ function play() {
   }
   render($('world'), s, b)
   hud()
-  if (missionId(s) % 36 === 35 && s.post === posts - 1) royalIntro()
+  if (hunt !== undefined) resume()
+  else if (missionId(s) % 36 === 35 && s.post === posts - 1) royalIntro()
   else if (!s.n && !s.post) pause(true)
   else resume()
 }
@@ -882,13 +910,12 @@ function hud() {
     p.max +
     ' · ✤ ' +
     s.herb +
-    ' · Posto ' +
-    (s.post + 1) +
-    '/' +
-    posts +
+    (b.hunt !== undefined
+      ? ' · ' + gameHunts[b.hunt][0]
+      : ' · Posto ' + (s.post + 1) + '/' + posts) +
     meter(p.hp / p.max)
   $('status').textContent =
-    tasks[b.type] +
+    (b.duo ? 'Dupla' : b.hunt !== undefined ? 'Caçada' : tasks[b.type]) +
     ([3, 5].includes(b.type) ? '' : ' ' + b.done + '/3') +
     ' · Onda ' +
     b.wave +
@@ -901,7 +928,7 @@ function hud() {
   for (const [k, labelText, cd] of [
     ['q', 'Q • ' + c[5], p.q],
     ['e', 'E • ' + c[6], p.e],
-    ['art', 'R • ' + arts[s.c][s.style][0], b.artCd],
+    ['art', 'R • ' + skillName(s), b.artCd],
     ['guard', 'G • Aparar', b.guardCd],
     ['dash', 'Shift • Esquiva', p.dash],
     ['h', 'H • Curar', p.pot],
@@ -911,7 +938,7 @@ function hud() {
     const brief = {
       q: 'Técnica',
       e: 'Especial',
-      art: arts[s.c][s.style][0],
+      art: skillName(s),
       guard: 'Aparar',
       dash: 'Esquiva',
       h: 'Curar',
@@ -949,6 +976,11 @@ function pause(intro = false) {
     b.maxWaves +
     ' ondas.</p><p>' +
     conditions[b.m.r].join(' • ') +
+    (b.hunt === undefined
+      ? ''
+      : [b.hunt, ...(b.duo ? [partner(b.hunt)] : [])]
+          .map((r) => '</p><p>' + gameHunts[r].join(' • '))
+          .join('')) +
     b.enemies
       .filter((e) => e.role !== undefined)
       .map((e) => '</p><p>' + tacticsBook[e.role].join(' • '))
@@ -998,6 +1030,7 @@ function frame(now) {
   if (b.end) {
     active = false
     release()
+    if (b.hunt !== undefined) return huntEnd()
     if (b.end === 'won') save()
     if (pendingCrown(s)) return decision()
     const won = b.end === 'won'
@@ -1011,10 +1044,11 @@ function frame(now) {
       '<p>' +
         (won
           ? 'Você recebeu ' +
-            (22 + b.m.r * 4 + (s.post ? 0 : 85)) +
+            (22 + b.m.r * 4 + (s.post ? 0 : 85) + (owns(s, 11) ? 30 : 0)) +
             ' de ouro e ' +
             (s.post ? 45 : 145) +
-            ' de experiência.'
+            ' de experiência e ' +
+            (s.post ? '1 ficha.' : '5 fichas.')
           : 'O posto continua nas mãos do inimigo. Experimente recrutar aliados e melhorar seus talentos.') +
         '</p><p>' +
         (won && !s.post

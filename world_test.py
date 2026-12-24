@@ -26,7 +26,7 @@ with sync_playwright() as w:
                old.team=[0,1,2];old.met=[0,1,2];old.n=44;old.choices=[1];old.post=4
                s=parse(JSON.stringify(old));camp(7)
             }""")
-            assert page.evaluate("s.where===1&&s.tracks.join(',')==='216,52,0,0,0,0'&&s.bond.length===18")
+            assert page.evaluate("s.where===1&&s.tracks.join(',')==='216,52,0,0,0,0'&&s.bond.length===24")
             shot('map')
             page.locator('.port').nth(3).click()
             page.get_by_text('Continuar campanha aqui',exact=True).click()
@@ -34,6 +34,17 @@ with sync_playwright() as w:
             page.get_by_text('Explorar',exact=True).click()
             page.wait_for_function('field?.left!==undefined')
             shot('field')
+            box=page.locator('#field').bounding_box()
+            page.mouse.click(box['x']+(803+645*.077)*box['width']/960,box['y']+(17+1015*.076)*box['height']/560)
+            page.wait_for_function("field.focus?.type==='ruin'")
+            page.get_by_text('Interagir',exact=True).click()
+            shot('puzzle')
+            for i in range(14):
+                if page.evaluate('puzzle.done'):break
+                page.get_by_text('Pedir pista',exact=True).click()
+                page.locator('.lens.advice').click()
+            assert page.evaluate('puzzle.done&&s.charm===3')
+            page.get_by_text('Sair das ruínas',exact=True).click()
             page.evaluate("field.target={x:735,y:435}")
             page.wait_for_function("field.focus?.type==='npc'")
             page.get_by_text('Interagir',exact=True).click()

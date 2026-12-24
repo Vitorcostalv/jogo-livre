@@ -514,6 +514,10 @@ function render(canvas, s, b) {
       scenery(a, b.m, p, now)
       g.globalAlpha = 1
     } else {
+      if (a.species !== undefined) {
+        beastSprite(a, now)
+        continue
+      }
       if (a.boss) a.name = a.royal ? b.m.land[2] : wardens[b.m.r][b.m.ch]
       person(a, now, a === b.p)
     }
@@ -640,5 +644,88 @@ function weatherLayer(b, t) {
         r === 4 ? '#db8bf47d' : r === 0 ? '#b0d46688' : '#ffdc84bd',
       )
     }
+  }
+}
+function beastSprite(a, t) {
+  const k = a.species,
+    big = a.boss,
+    shade = ['#306745', '#267694', '#ba4626', '#82b9d9', '#7640a0', '#cf6925'][
+      k
+    ],
+    light = ['#a7ef83', '#50e5dc', '#ff9960', '#ebffff', '#f7acff', '#ffe775'][
+      k
+    ]
+  g.save()
+  g.translate(a.x, a.y)
+  oval(0, 0, big ? 53 : 23, big ? 14 : 7, '#0a102855')
+  if (a.blink > 0 || a.veil > 0) g.globalAlpha = 0.4
+  g.scale((a.dir || 1) * (big ? 1.43 : 0.8), big ? 1.43 : 0.8)
+  const u = Math.sin(t * 6)
+  g.translate(0, -28 + (k === 3 || k === 4 ? u * 6 : Math.sin(t * 4) * 2))
+  if (k === 1)
+    for (let j = 0; j < 8; j++)
+      oval(-j * 6, j * 3 + Math.sin(t * 7 + j) * 4, 14 - j, 12 - j, shade)
+  if (k === 2) {
+    for (let j = 0; j < 9; j++)
+      oval(
+        -21 - Math.sin(j / 3) * 17 + j * 2,
+        -j * 6,
+        7,
+        7,
+        j === 8 ? light : shade,
+      )
+  }
+  for (let d of [-1, 1]) {
+    if (k === 0) {
+      line(10, d * 8 - 12, 9 + d * 21, -50 + u * 4, light, 4)
+      line(10 + d * 16, -36, 11 + d * 28, -39, light, 3)
+      line(10 + d * 11, -29, 13 + d * 10, -51, light, 3)
+    }
+    if (k === 2) {
+      line(d * 8, 4, d * 28, -5 + u * 3, shade, 6)
+      oval(d * 32, -8 + u * 3, 11, 10, light)
+    }
+    if (k === 3 || k === 4) {
+      g.save()
+      g.scale(d, 1)
+      g.rotate(-0.41 + u * 0.46)
+      for (let j = 0; j < 6; j++)
+        rect(11 + j * 6, -17 - j * 2, 8, 33 - j * 3, j % 2 ? shade : light)
+      oval(27, -8, 6, 8, '#31345b')
+      g.restore()
+    }
+    if (k === 5)
+      for (let j = 0; j < 6; j++)
+        oval(
+          d * Math.cos(j * 0.5) * 22,
+          Math.sin(j * 0.5) * 21 - 14,
+          12,
+          12,
+          j % 2 ? shade : light,
+        )
+    if (k !== 1) rect(d * 12 - 4, 8, 8, 18 + Math.round(d * u * 3), shade)
+  }
+  oval(0, 0, 22, 19, shade)
+  rect(-11, -21, 31, 24, '#222637')
+  rect(-8, -18, 27, 18, shade)
+  for (let j = 0; j < 2; j++) {
+    rect(-4 + 14 * j, -13, 6, 5, light)
+    rect(-2 + 14 * j, -12, 2, 4, '#12152d')
+  }
+  rect(3, -5, 7, 4, '#ffcb82')
+  if (a.phase === 2)
+    for (let i = 0; i < 7; i++)
+      rect(Math.cos(i * 0.9 + t) * 43, Math.sin(i * 0.9 + t) * 38, 4, 4, light)
+  g.restore()
+  if (!a.civil) {
+    const y = Math.max(31, a.y - (big ? 124 : 76))
+    bar(a.x, y, big ? 119 : 58, a.hp / a.max, '#ec6558')
+    label(
+      big ? gameHunts[k][0] : hunters[k][0],
+      a.x,
+      y - 9,
+      light,
+      big ? 16 : 12,
+    )
   }
 }
