@@ -391,6 +391,7 @@ function journey(m) {
         row(pic(s.c) + s.team.map((i) => face(i)).join('')) +
         (!s.team.length ? '<p>Há aliados disponíveis no grupo.</p>' : '') +
         '<hr>' +
+        activeLoot() +
         eye('Experiência • ' + s.xp + ' / ' + (80 + s.level * 30)) +
         meter(s.xp / (80 + s.level * 30)) +
         btn('Talentos • ' + points() + ' pontos', 'camp(2)'),
@@ -607,7 +608,8 @@ function talents() {
     '</h2>' +
     (s.fortune.magic >= 0
       ? card(
-          'R • ' +
+          lootIcon(1, s.fortune.magic, 'earned') +
+            'R • ' +
             skillName(s) +
             ' · Escolha uma técnica abaixo para voltar à classe.',
         )

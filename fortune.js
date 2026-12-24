@@ -141,7 +141,8 @@ function prizeDetail(k, i) {
         cast[i + 18][3] +
         '</p><p>Já está disponível no Grupo.</p>'
     : k < 3
-      ? '<p>' +
+      ? lootIcon(k, i, 'reveal') +
+        '<p>' +
         (k === 1 ? summons : treasures)[i][1] +
         '</p><p>Equipe em Coleção.</p>'
       : '<p>Recompensa adicionada à bolsa.</p>'
@@ -271,7 +272,11 @@ function spin() {
           btn('Continuar', "$('reward').remove()", 'primary') +
             btn(
               k === 0 ? 'Grupo' : 'Coleção',
-              k === 0 ? 'camp(1)' : 'camp(11)',
+              k === 0
+                ? 'focusRoster(' + (18 + i) + ')'
+                : k <= 2
+                  ? 'showPrize(' + k + ',' + i + ')'
+                  : 'camp(11)',
             ),
         ) +
         '</div>'
@@ -303,7 +308,9 @@ function collection() {
             '<hr>' +
             btn(
               f.heroes.includes(i) ? 'Ver no grupo' : 'Na roleta',
-              f.heroes.includes(i) ? 'camp(1)' : 'camp(10)',
+              f.heroes.includes(i)
+                ? 'focusRoster(' + (18 + i) + ')'
+                : 'camp(10)',
             ),
         ),
       )
@@ -312,7 +319,8 @@ function collection() {
     summons
       .map(([n, d], i) =>
         card(
-          '<b>' +
+          lootIcon(1, i, f.powers.includes(i) ? 'earned' : 'dormant') +
+            '<b>' +
             n +
             '</b><p>' +
             d +
@@ -324,7 +332,11 @@ function collection() {
                   ? 'Equipar em R'
                   : 'Na roleta',
               f.powers.includes(i)
-                ? 's.fortune.magic=' + (f.magic === i ? -1 : i) + ';camp(11)'
+                ? 's.fortune.magic=' +
+                    (f.magic === i ? -1 : i) +
+                    ';showPrize(1,' +
+                    i +
+                    ')'
                 : 'camp(10)',
               f.magic === i ? 'on' : '',
             ),
@@ -337,7 +349,8 @@ function collection() {
     treasures
       .map(([n, d], i) =>
         card(
-          '<b>' +
+          lootIcon(2, i, f.items.includes(i) ? 'earned' : 'dormant') +
+            '<b>' +
             n +
             '</b><p>' +
             d +
@@ -349,7 +362,7 @@ function collection() {
                   ? 'Equipar'
                   : 'Na roleta',
               f.items.includes(i)
-                ? 'toggleGear(s,' + i + ');camp(11)'
+                ? 'toggleGear(s,' + i + ');showPrize(2,' + i + ')'
                 : 'camp(10)',
               owns(s, i) ? 'on' : '',
               !owns(s, i) && f.items.includes(i) && f.equipped.length >= 2,
@@ -410,4 +423,62 @@ function invoke(s, b) {
   flash(b, p, '#ffd883', 246)
   cue(b, 'ember')
   return true
+}
+
+function lootIcon(k, i, mode) {
+  const id = k === 1 ? 12 + i : i
+  return (
+    '<i class="loot ' +
+    mode +
+    '" data-treasure="' +
+    id +
+    '" style="background-position:' +
+    (id % 6) * 20 +
+    '% ' +
+    Math.floor(id / 6) * 50 +
+    '%" aria-hidden="true"></i>'
+  )
+}
+function showPrize(k, i) {
+  camp(11)
+  const id = k === 1 ? 12 + i : i
+  const card = document
+    .querySelector('[data-treasure="' + id + '"]')
+    ?.closest('.card')
+  card?.scrollIntoView({ block: 'center' })
+  card?.classList.add('located')
+}
+function focusRoster(i) {
+  camp(1)
+  const target = document.querySelectorAll('.roster .card')[i]
+  target?.scrollIntoView({ block: 'center' })
+  target?.classList.add('located')
+}
+
+function activeLoot() {
+  const f = s.fortune
+  const slots = f.equipped.map((i) => [2, i])
+  if (f.magic >= 0) slots.unshift([1, f.magic])
+  if (!slots.length) return ''
+  return (
+    eye('Em uso') +
+    row(
+      slots
+        .map(
+          ([k, i]) =>
+            '<button class="loadout" onclick="showPrize(' +
+            k +
+            ',' +
+            i +
+            ')">' +
+            lootIcon(k, i, 'mini') +
+            '<span>' +
+            (k === 1 ? 'R • ' : '') +
+            prizeTitle(k, i) +
+            '</span></button>',
+        )
+        .join(''),
+    ) +
+    '<hr>'
+  )
 }

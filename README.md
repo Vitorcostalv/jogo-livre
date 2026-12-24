@@ -84,6 +84,8 @@ O marcador vermelho leva à fera local. O mapa também permite iniciar uma caça
 
 ## Testes
 
+Consulte [TESTES.md](TESTES.md) para os tempos das 36 campanhas simuladas, o método e os limites dos resultados. Para testar a introdução, o recrutamento, os quatro giros iniciais e os seis postos com as nove classes sem preparar o save, execute `python first_mission.py 9`.
+
 ```sh
 node test.cjs
 node test.cjs --full

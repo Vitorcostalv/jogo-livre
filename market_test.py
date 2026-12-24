@@ -69,6 +69,13 @@ with sync_playwright() as w:
             click('Equipar')
             assert p.get_by_text('Equipar',exact=True).first.is_disabled()
             assert p.evaluate("parse(localStorage.getItem(slot)).fortune.equipped.length===2&&s.fortune.magic===0")
+            assert p.locator('.loot').count()==18
+            assert p.locator('.located').count()==1
+            snap('equipped')
+            click('Jornada')
+            assert p.locator('.loadout').count()==3
+            p.locator('.loadout').last.click()
+            assert p.locator('.located .loot').get_attribute('data-treasure')=='1'
             click('Roleta das Marés')
             assert p.get_by_text('Coleção completa',exact=True).is_disabled()
             assert not errors,errors

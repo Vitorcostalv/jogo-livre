@@ -420,9 +420,10 @@ function bestiary() {
     ['Feras dos reinos', gameHunts.map(([n, t, d]) => [n, t + ' · ' + d])],
     [
       'Capitães',
-      captains.map((n, i) => [
-        n,
-        realms[i][0] + ' · Observe o poder anunciado sobre o comandante.',
+      wardens.map((names, i) => [
+        'Guarda de ' + realms[i][0],
+        names.join(' • ') +
+          '. Observe o poder anunciado sobre cada comandante.',
       ]),
     ],
     [
