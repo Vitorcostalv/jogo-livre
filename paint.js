@@ -372,6 +372,15 @@ function person(a, now, main = false) {
   }
   g.restore()
   if (a.hp > 0 && !a.civil) {
+    if (a.role !== undefined)
+      label(
+        tacticsBook[a.role][0] +
+          (a.role === 1 && a.echo > 0 ? ' ' + Math.ceil(a.echo) : ''),
+        a.x,
+        Math.max(17, a.y - 71),
+        '#e8d5ff',
+        13,
+      )
     if (a.veteran)
       label(foes[a.kind] + ' ★', a.x, Math.max(18, a.y - 69), '#ffdd91', 12)
     if (a.boss)
@@ -477,6 +486,25 @@ function render(canvas, s, b) {
   }
   if (b.guard > 0) ring({ x: b.p.x, y: b.p.y - 21 }, 43, '#89fff8', '#60dbea55')
   ring(b.p, 23, '#76fff4', '#00cece21')
+  for (const enemy of b.enemies) {
+    if (enemy.shield) ring(enemy, 185, '#8abbef', '#489ef01c')
+    if (enemy.protectedBy)
+      line(
+        enemy.x,
+        enemy.y - 25,
+        enemy.protectedBy.x,
+        enemy.protectedBy.y - 25,
+        '#a0dcff98',
+        3,
+      )
+    if (enemy.role === 1 && enemy.echo > 0) {
+      g.strokeStyle = '#e2b2ff'
+      g.lineWidth = 4
+      g.beginPath()
+      g.arc(enemy.x, enemy.y - 18, 36, 0, Math.PI * 2 * (1 - enemy.echo / 4))
+      g.stroke()
+    }
+  }
   let all = [...b.walls, ...b.party, ...b.enemies]
   for (let a of all.sort((x, y) => x.y - y.y)) {
     if (a.r) {

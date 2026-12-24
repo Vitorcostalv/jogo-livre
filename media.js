@@ -13,13 +13,17 @@ let muted = false,
   volume = 0.48
 try {
   muted = localStorage.getItem('mares-silent') === '1'
-  volume = Number(localStorage.getItem('mares-volume') ?? 0.48)
+  volume = limit(
+    Number(localStorage.getItem('mares-volume') ?? 0.48) || 0,
+    0,
+    1,
+  )
 } catch {}
 function music(name) {
   playing = name
   if (!unlocked) return
   for (const [k, v] of Object.entries(tracks))
-    if (k !== name || muted) v.pause()
+    if (k !== name || muted || document.hidden) v.pause()
   if (muted || !name || document.hidden) return
   const a = (tracks[name] ??= new Audio(mediaFiles[name]))
   a.loop = true

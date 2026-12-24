@@ -320,12 +320,33 @@ function spawn(s, b) {
     move(b, e, 0, 0, 0)
     b.enemies.push(e)
   }
+  if (s.n >= 2 && b.wave % 2 === 0) {
+    const role = (b.m.ch + b.m.r + s.post + b.wave / 2) % 3
+    const exemplar = b.enemies[1]
+    const max = Math.round(power(s) * [435, 324, 382][role])
+    const a = (s.post + b.wave * 0.3 + b.m.r) * 2.36
+    const unit = {
+      ...exemplar,
+      x: 540 + 480 * Math.cos(a),
+      y: 385 + 319 * Math.sin(a),
+      role,
+      kind: [2, 3, 1][role],
+      hp: max,
+      max,
+      cd: 0.7,
+      echo: 4,
+      shield: role === 0,
+    }
+    move(b, unit, 0, 0, 0)
+    b.enemies.push(unit)
+  }
 }
 function flash(b, a, color, r = 20, label = '') {
   b.fx.push({ x: a.x, y: a.y, color, r, label, t: 0.42 })
 }
 function hit(b, a, value, color = '#ffebac') {
   if (a.inv > 0 || a.hp <= 0) return
+  if (a.protectedBy?.hp > 0 && a.protectedBy.shield) value *= 0.62
   value = Math.max(1, Math.round(value))
   a.blink = 0.115
   a.hp = Math.max(0, a.hp - value)
@@ -385,6 +406,18 @@ function danger(b, e, t) {
     rad = [58, 52, 91, 85, 49, 55][k] || 95
   const mark = (x, y, r, time, scale = 1) =>
     b.zones.push({ x, y, r, t: time, total: time, scale, source: e })
+  if (e.role === 2) {
+    const angle = Math.atan2(t.y - e.y, t.x - e.x)
+    for (let i = 1; i <= 8; i++)
+      mark(
+        e.x + i * 61 * Math.cos(angle),
+        e.y + i * 61 * Math.sin(angle),
+        39,
+        1.15,
+        1.4,
+      )
+    return
+  }
   mark(t.x, t.y, rad, k === 4 ? 0.48 : 0.98, k === 2 ? 1.5 : 1)
   if (e.veteran) {
     const rotation = b.elapsed
@@ -545,6 +578,36 @@ function step(s, b, input, dt) {
     p.pot = 6
     heal(b, p, p.max * (0.4 + 0.05 * s.skills[5]))
   }
+  const shield = b.enemies.find((e) => e.role === 0 && e.shield && e.hp > 0)
+  if (shield && (shield.root > 0 || shield.hp < shield.max * 0.5))
+    shield.shield = false
+  for (let enemy of b.enemies) {
+    if (shield?.shield && enemy !== shield && dist(shield, enemy) < 185)
+      enemy.protectedBy = shield
+    else if (enemy.protectedBy) enemy.protectedBy = null
+    if (enemy.role !== 1 || enemy.echo <= 0 || enemy.hp <= 0) continue
+    if (enemy.root > 0) {
+      enemy.echo = 0
+      flash(b, enemy, '#ffdb7c', 28, 'Interrompido')
+      continue
+    }
+    enemy.echo -= dt
+    if (enemy.echo <= 0) {
+      let hp = enemy.max * 0.52
+      b.enemies.push({
+        ...enemy,
+        x: limit(enemy.x + 70, 22, 1058),
+        hp,
+        max: hp,
+        kind: 4,
+        role: undefined,
+        echo: 0,
+        cd: 1,
+        clone: true,
+      })
+      flash(b, enemy, '#d4acff', 110)
+    }
+  }
   const objects = b.type === 0 ? b.nodes.filter((n) => !n.open) : []
   for (let a of b.party) {
     if (a.hp <= 0) continue
@@ -691,6 +754,7 @@ function step(s, b, input, dt) {
           if (!z.natural) {
             hit(b, z.source, power(s) * 80)
             z.source.root = 1.3
+            z.source.shield = false
           }
           continue
         }
@@ -1108,4 +1172,43 @@ function quote(s, key) {
     : Math.ceil(
         (key === 'herb' ? 15 : (s[key] + 1) * 55) * (1 - discount(s) / 100),
       )
+}
+
+// O piloto usa os mesmos comandos da interface. Nunca escolhe rotas, gasta pontos
+// ou consome ervas. Um comando manual de movimento tem prioridade.
+function assist(s, b, input) {
+  if (!b.pilot) return
+  const p = b.p
+  const t = b.lock?.hp > 0 ? b.lock : near(p, b.enemies)
+  const node = ![3, 5].includes(b.type) && b.nodes.find((n) => !n.open)
+  const reach = classes[s.c][3] * 0.78
+  const target = t && (dist(p, t) > reach + 50 || b.lock === t) ? t : node || t
+  let x = 0,
+    y = 0
+  if (target && dist(p, target) > (target === node ? 36 : reach)) {
+    x = target.x - p.x
+    y = target.y - p.y
+  }
+  const threat = b.zones
+    .filter((z) => dist(p, z) < z.r + 9)
+    .sort((a, c) => a.t - c.t)[0]
+  if (threat) {
+    if (b.guardCd <= 0 && threat.t < 0.32) input.guard = true
+    else if (b.guard <= 0) {
+      x = p.x - threat.x || 42
+      y = p.y - threat.y || 42
+      if (threat.t < 0.37) input.dash = true
+    }
+  }
+  if ((x || y) && !input.x && !input.y) {
+    let a = Math.atan2(y, x) + Math.sin(b.elapsed * 2) * 0.66
+    input.x = Math.cos(a)
+    input.y = Math.sin(a)
+  }
+  if (t || node) input.attack = true
+  if (t && dist(p, t) < Math.max(170, reach + 70)) {
+    input.e = true
+    input.q = true
+    input.art = true
+  }
 }

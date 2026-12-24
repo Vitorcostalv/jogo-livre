@@ -893,3 +893,27 @@ ol {
     padding: 10px;
   }
 }
+#pilot[aria-pressed='true'] {
+  color: #071923;
+  background: #91e6c2;
+}
+@media (max-width: 640px) {
+  .hud {
+    gap: 5px;
+    padding: 6px;
+  }
+  .hud button {
+    font-size: 11px;
+    padding: 9px 7px;
+  }
+  .hud div {
+    min-width: 26%;
+    font-size: 11px;
+  }
+  .hud #status {
+    flex: 1.3;
+  }
+  .hud #health {
+    flex: 1;
+  }
+}

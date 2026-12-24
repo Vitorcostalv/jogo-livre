@@ -840,3 +840,17 @@ const pilgrim = [
     'Os faroleiros prepararam cartas de agradecimento às famílias de Salmar. Leve as últimas ao porto.',
   ],
 ]
+const tacticsBook = [
+  [
+    'Porta-escudo',
+    'Protege aliados a até 185 passos. Ataque o escudo, imobilize o guarda ou apare seu golpe.',
+  ],
+  [
+    'Tecelã de ecos',
+    'Chama uma cópia depois de quatro segundos. Imobilizá-la interrompe o chamado.',
+  ],
+  [
+    'Artilheira',
+    'Atira em linha. Cruze a marca de lado ou use G no momento do disparo.',
+  ],
+]

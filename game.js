@@ -52,6 +52,7 @@ function parse(raw) {
     throw Error()
   migrateWorld(a)
   validateWorld(a)
+  if (!Number.isInteger(a.decor) || a.decor < 0 || a.decor > 3) a.decor = 0
   const template = start(0, '')
   for (const key of Object.keys(template)) {
     const v = a[key]
@@ -512,7 +513,8 @@ function home() {
           s.gold < price,
         )
       : row(
-          btn('Descansar', 'rest()', 'primary') +
+          btn('Entrar na casa', 'inside()', 'primary') +
+            btn('Descansar', 'rest()') +
             (a ? btn('Conversar com ' + a[0], 'talk(' + s.spouse + ')') : ''),
         )) +
     '</div>' +
@@ -757,7 +759,7 @@ function options() {
       btn(soundText(), 'toggleMusic()', 'sound') +
       '<label> Volume <input aria-label="Volume" type="range" min="0" max="1" step="0.05" value="' +
       volume +
-      '" oninput="loudness(this.value)"></label><h3>Como jogar</h3><p>WASD ou setas para andar. Segure Espaço para atacar o alvo mais próximo ao alcance. Q usa a técnica, E a especial, R usa a habilidade escolhida em Talentos, G apara com uma janela de 0,42 s, Shift esquiva, H consome uma erva, Esc pausa. No celular use o controle circular e os botões.</p><p>Desvie das áreas vermelhas. Ande sobre as ervas amarelas para coletar. Nos postos de defesa, mantenha os inimigos fora dos círculos. O jogo salva ao terminar cada posto. Sair no meio reinicia o posto.</p>' +
+      '" oninput="loudness(this.value)"></label><h3>Como jogar</h3><p>WASD ou setas para andar. Segure Espaço para atacar o alvo mais próximo ao alcance. Q usa a técnica, E a especial, R usa a habilidade escolhida em Talentos, G apara com uma janela de 0,42 s, Shift esquiva, H consome uma erva, Esc pausa. No celular use o controle circular e os botões.</p><p>Auto ou T automatiza a movimentação e os ataques até o fim do posto. Você controla as ervas e pode mover o personagem a qualquer momento. Desvie das áreas vermelhas. Ande sobre as ervas amarelas para coletar. Nos postos de defesa, mantenha os inimigos fora dos círculos. O jogo salva ao terminar cada posto. Sair no meio reinicia o posto.</p>' +
       row(
         btn('Exportar partida', 'backup()', 'primary') +
           btn('Importar', "$('file').click()") +
@@ -771,6 +773,18 @@ function release() {
   queued = {}
   stick = [0, 0]
 }
+function togglePilot() {
+  if (!b || b.end) return
+  b.pilot = !b.pilot
+  const el = $('pilot')
+  el.setAttribute('aria-pressed', String(b.pilot))
+  el.textContent = b.pilot ? 'Auto ✓' : 'Auto'
+  note(
+    b.pilot
+      ? 'Assistência ativa. A cura com ervas continua manual.'
+      : 'Controle manual',
+  )
+}
 function play() {
   music('tide')
   $('notice').textContent = ''
@@ -782,6 +796,7 @@ function play() {
   const c = classes[s.c]
   app.innerHTML =
     '<div class="arena"><div class="hud"><div id="health"></div><div id="status"></div>' +
+    '<button id="pilot" aria-pressed="false" onclick="togglePilot()">Auto</button>' +
     btn('Ⅱ Pausa', 'pause()') +
     '</div><canvas id="world" width="1080" height="760"></canvas><div class="actions"><div id="stick"><i></i></div>' +
     ['attack', 'q', 'e', 'art', 'guard', 'dash', 'h']
@@ -934,7 +949,11 @@ function pause(intro = false) {
     b.maxWaves +
     ' ondas.</p><p>' +
     conditions[b.m.r].join(' • ') +
-    '</p><p>Toque num inimigo para focá-lo. G apara o ataque e R usa o talento ativo. Ande com WASD ou o controle circular. Segure Atacar ou Espaço para acertar o inimigo mais próximo. Saia das áreas vermelhas antes que explodam.</p><p><b>Q • ' +
+    b.enemies
+      .filter((e) => e.role !== undefined)
+      .map((e) => '</p><p>' + tacticsBook[e.role].join(' • '))
+      .join('') +
+    '</p><p>Auto ou T ativa a assistência neste posto. A cura com ervas continua manual. Toque num inimigo para focá-lo. G apara o ataque e R usa o talento ativo. Ande com WASD ou o controle circular. Segure Atacar ou Espaço para acertar o inimigo mais próximo. Saia das áreas vermelhas antes que explodam.</p><p><b>Q • ' +
     classes[s.c][5] +
     '</b> — ' +
     classes[s.c][7] +
@@ -971,6 +990,7 @@ function frame(now) {
   }
   for (let k in touch) if (touch[k] || queued[k]) input[k] = true
   if (dt > 0) queued = {}
+  assist(s, b, input)
   for (let i = 0; i < Math.ceil(dt / 0.02); i++)
     step(s, b, input, dt / Math.ceil(dt / 0.02))
   render($('world'), s, b)
@@ -1020,6 +1040,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (!active) return
   const k = e.key.toLowerCase()
+  if (k === 't' && !e.repeat) togglePilot()
   keys[k] = true
   if (k.startsWith('arrow') || k === ' ') e.preventDefault()
 })

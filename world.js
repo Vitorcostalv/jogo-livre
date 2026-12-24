@@ -140,6 +140,13 @@ function ordersPanel() {
         ][s.stance] +
         '</p>',
     ) +
+    '<hr>' +
+    card(
+      eye('Especialistas inimigos') +
+        tacticsBook
+          .map(([title, tip]) => '<p><b>' + title + '</b> · ' + tip + '</p>')
+          .join(''),
+    ) +
     '<hr><div class="grid roster">' +
     s.met
       .filter((i) => !s.team.includes(i))
@@ -236,7 +243,9 @@ function explore(r) {
         id: j + 9,
       })
   })
+  if (s.caravan === r) places.push({ x: 690, y: 826, type: 'caravan' })
   const f = (field = {
+    trail: [{ x: 430, y: 645, dir: 1 }],
     r,
     w,
     h,
@@ -355,6 +364,7 @@ function drawField(f) {
     rect(x, 578, 17, 124, '#885337')
     rect(x, 584, 15, 110, '#c08d55')
   }
+  fieldWeather(f)
   for (let a of f.folk) {
     let x = a.x + Math.sin(t * 0.42 + a.phase) * 83,
       y = a.y + Math.cos(t * 0.62 + a.phase) * 26
@@ -384,6 +394,10 @@ function drawField(f) {
     let x = a.x,
       y = a.y,
       tag = ''
+    if (a.type === 'caravan') {
+      wagon(x, y, t)
+      tag = 'Caravana'
+    }
     if (a.type === 'mail') {
       person(
         { ...a, c: 7, id: 0, walk: -1, hp: 1, max: 1, dir: 1, civil: true },
@@ -391,6 +405,7 @@ function drawField(f) {
       )
       tag = 'Mensageiro'
     }
+    if (a.type === 'npc' && s.team.includes(a.id)) continue
     if (a.type === 'npc') {
       person(
         {
@@ -436,7 +451,7 @@ function drawField(f) {
       16,
     )
   }
-  person({ ...f, c: s.c, id: -1, max: 1, hp: 1, civil: true }, t)
+  fieldParty(f, t)
   g.restore()
   rect(797, 10, 154, 105, '#091923d9')
   for (let a of f.places)
@@ -449,12 +464,15 @@ function drawField(f) {
     )
   rect(799 + f.x * 0.077, 13 + f.y * 0.076, 8, 8, '#fff')
   const closest = f.places
-    .filter((a) => dist(f, a) < 90)
+    .filter(
+      (a) => dist(f, a) < 90 && !(a.type === 'npc' && s.team.includes(a.id)),
+    )
     .sort((a, b) => dist(f, a) - dist(f, b))[0]
   f.focus = closest
   $('clue').textContent = closest
     ? {
         mail: 'Mensageiro',
+        caravan: 'Negociar com a caravana',
         npc: cast[closest.id]?.[0],
         chest: 'Abrir baú',
         gate: 'Ir à campanha',
@@ -468,6 +486,9 @@ function fieldLoop(f, t) {
   const dt = Math.min(0.08, (t - f.last) / 1000)
   f.last = t
   f.time += dt
+  s.time += dt
+  if (Math.floor(s.time / 90) !== Math.floor((s.time - dt) / 90))
+    for (let r = 0; r < 6; r++) tickNature(s, r)
   let x =
       Number(!!(keys.d || keys.arrowright)) -
       Number(!!(keys.a || keys.arrowleft)),
@@ -505,6 +526,10 @@ function fieldLoop(f, t) {
     if (x) f.dir = Math.sign(x)
     f.walk = f.time
   }
+  if (dist(f, f.trail[0]) >= 6) {
+    f.trail.unshift({ x: f.x, y: f.y, dir: f.dir })
+    if (f.trail.length > 44) f.trail.pop()
+  }
   drawField(f)
   requestAnimationFrame((n) => fieldLoop(f, n))
 }
@@ -512,6 +537,7 @@ function interact() {
   const f = field,
     a = f?.focus
   if (!a) return note('Aproxime-se de um marcador.')
+  if (a.type === 'caravan') return barter(f.r)
   if (a.type === 'mail') return messenger(f.r)
   if (a.type === 'npc') {
     if (!s.met.includes(a.id)) {
@@ -642,5 +668,100 @@ function messenger(r) {
       'deliver(s,' + r + ');camp(9)',
       'primary',
     ) + btn('Voltar', 'explore(' + r + ')'),
+  )
+}
+function fieldParty(f, t) {
+  const party = [{ x: f.x, y: f.y, c: s.c, id: -1, dir: f.dir }]
+  s.team.forEach((id, i) => {
+    const a = f.trail[(i + 1) * 7] || { x: 385 - i * 43, y: 666, dir: 1 }
+    party.push({ ...a, c: cast[id][1], id })
+  })
+  for (const a of party.sort((a, b) => a.y - b.y)) {
+    person({ ...a, walk: f.walk, max: 1, hp: 1, civil: true }, t)
+    if (a.id < 0) ring(a, 20, '#79fce6', '#88ffe619')
+    else label(cast[a.id][0], a.x, a.y - 58, '#ffedc9', 12)
+  }
+}
+function fieldWeather(f) {
+  const t = f.time,
+    r = f.r
+  for (let i = 0; i < 120; i++) {
+    let x = f.left + ((i * 491 + t * (r === 2 ? 107 : 23)) % 960),
+      y =
+        f.top +
+        ((i * 251 + t * (r === 3 ? 49 : 10) + Math.cos(i + t) * 7) % 560)
+    rect(
+      x,
+      y,
+      r === 2 ? 14 : 3,
+      3,
+      [
+        '#f8ec8ca0',
+        '#eff9ffb0',
+        '#ffe27677',
+        '#ffffffb0',
+        '#df8fffbc',
+        '#ffc372bf',
+      ][r],
+    )
+  }
+  for (let i = 0; i < 4; i++) {
+    const x = 410 + i * 111,
+      y = 174 + (i % 2) * 22
+    for (let j = 0; j < 7; j++) {
+      let life = (t * 0.4 + j / 7) % 1
+      oval(
+        x + Math.sin(t + life * 3 + i) * 13 + life * 27,
+        y - 120 - life * 85,
+        4 + life * 13,
+        5 + life * 11,
+        '#ebe5db66',
+      )
+    }
+  }
+  const alpha = Math.max(0, -Math.cos(s.time / 65))
+  g.fillStyle = 'rgba(8,13,66,' + alpha * 0.38 + ')'
+  g.fillRect(f.left, f.top, 960, 560)
+}
+function wagon(x, y, t) {
+  g.save()
+  g.translate(x, y)
+  oval(0, 0, 68, 16, '#15121f5c')
+  rect(-58, -47, 116, 34, '#794329')
+  for (let i = -3; i <= 3; i++) {
+    let h = 51 - Math.abs(i) * 4
+    rect(i * 16 - 8, -h - 37, 16, h, i % 2 ? '#b53734' : '#ffd28e')
+  }
+  for (let j of [-39, 39]) {
+    oval(j, -13, 17, 17, '#573428')
+    oval(j, -13, 11, 11, '#ab7945')
+    oval(j, -13, 5, 5, '#e4bc70')
+  }
+  oval(-58, -44, 10 + Math.sin(t * 4), 14, '#ffdf70')
+  g.restore()
+}
+function barter(r) {
+  field = null
+  dialog(
+    realms[r][0] + ' • Caravana',
+    'Uma parada breve',
+    '<p>“Trazemos produtos de onde a estrada ainda está seca. Posso comprar ervas ou vender um pacote antes de levantar acampamento.”</p><p>' +
+      s.gold +
+      ' ouro • ' +
+      s.herb +
+      ' ervas</p>',
+    btn(
+      'Comprar 4 ervas • 32 ouro',
+      's.gold-=32;s.herb+=4;save();barter(' + r + ')',
+      'primary',
+      s.gold < 32,
+    ) +
+      btn(
+        'Vender 4 ervas • 22 ouro',
+        's.herb-=4;s.gold+=22;save();barter(' + r + ')',
+        '',
+        s.herb < 4,
+      ) +
+      btn('Sair', 'explore(' + r + ')'),
   )
 }
