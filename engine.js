@@ -43,9 +43,10 @@ function start(c, name) {
 }
 const power = (s) => 1 + s.n * 0.045
 const joins = [0, 0, 1, 8, 36, 54, 72, 108, 144]
-const available = (s, i) => s.n >= joins[i]
+const available = (s, i) =>
+  i >= 9 ? !!s.rescued?.includes(i) : s.n >= joins[i]
 function recruit(s, i) {
-  if (!available(s, i) || !cast[i]) return
+  if (!available(s, i) || !cast[i] || s.orders?.some((o) => o[0] === i)) return
   if (!s.met.includes(i)) s.met.push(i)
   if (s.team.includes(i)) s.team.splice(s.team.indexOf(i), 1)
   else if (s.team.length < 3) s.team.push(i)
@@ -82,7 +83,7 @@ function marry(s, i) {
   }
 }
 function buy(s, key) {
-  let cost = key === 'house' ? price : key === 'herb' ? 15 : (s[key] + 1) * 55
+  let cost = quote(s, key)
   if (
     s.gold < cost ||
     (key === 'house' && s.house) ||
@@ -104,13 +105,10 @@ function spend(s, i) {
   v[i]++
 }
 function choose(s, i) {
-  if (
-    s.n > 0 &&
-    s.n % 36 === 0 &&
-    s.choices.length === s.n / 36 - 1 &&
-    [0, 1].includes(i)
-  ) {
+  if (pendingCrown(s) && [0, 1].includes(i)) {
+    if (s.tracks) s.reigns.push(crownIndex(s))
     s.choices.push(i)
+    nextProvince(s)
     if (i) s.herb += 12
     else s.gold += 250
   }
@@ -128,7 +126,12 @@ function tickNature(s, r) {
   s.ecology[r] = [prey, wolves, plants]
 }
 function finish(s) {
-  const m = mission(s.n)
+  const m = mission(missionId(s))
+  if (s.tracks) {
+    if (s.post === posts - 1) s.lastPage = missionId(s)
+    s.tracks[s.where]++
+    turnWorld(s)
+  }
   s.post++
   s.gold += 22 + m.r * 4
   s.xp += 45
@@ -147,14 +150,22 @@ function finish(s) {
   tickNature(s, m.r)
 }
 function battle(s) {
-  const m = mission(s.n),
-    rand = rng(54321 + s.n * 721 + s.post * 12347),
+  const m = mission(missionId(s)),
+    rand = rng(54321 + missionId(s) * 721 + s.post * 12347),
     type = m.type
   const b = {
     m,
     rand,
     type,
     round: 1,
+    guard: 0,
+    guardCd: 0,
+    artCd: 0,
+    fury: 0,
+    chain: 0,
+    chainTime: 0,
+    pulses: [],
+    lock: null,
     maxWaves: s.n === 0 ? 3 : 6,
     weather: 5,
     elapsed: 0,
@@ -266,7 +277,7 @@ function toward(b, a, t, d) {
 function spawn(s, b) {
   b.wave++
   const last = b.wave === b.maxWaves,
-    royal = s.n % 36 === 35 && s.post === posts - 1
+    royal = missionId(s) % 36 === 35 && s.post === posts - 1
   const count =
     (s.n === 0 && s.post === 0 ? 2 : 4 + Math.min(2, Math.floor(s.n / 12))) +
     (b.type === 3 ? 2 : 0)
@@ -316,6 +327,7 @@ function flash(b, a, color, r = 20, label = '') {
 function hit(b, a, value, color = '#ffebac') {
   if (a.inv > 0 || a.hp <= 0) return
   value = Math.max(1, Math.round(value))
+  a.blink = 0.115
   a.hp = Math.max(0, a.hp - value)
   flash(b, a, color, 14, '−' + value)
 }
@@ -325,6 +337,8 @@ function heal(b, a, v, revive = false) {
   flash(b, a, '#82ffc2', 24, '+' + Math.round(v))
 }
 function strike(s, b, a, ult) {
+  a.cast = 0.4
+  if (a === b.p) cue(b, 'ember')
   const c = a.c,
     p = b.p,
     main = a === p,
@@ -365,6 +379,7 @@ function strike(s, b, a, ult) {
   }
 }
 function danger(b, e, t) {
+  e.swing = 0.23
   const k = e.kind,
     phase = e.phase,
     rad = [58, 52, 91, 85, 49, 55][k] || 95
@@ -439,6 +454,7 @@ function step(s, b, input, dt) {
   if (b.end) return
   const p = b.p
   b.elapsed += dt
+  tactics(s, b, input, dt)
   s.time += dt
   if (Math.floor(s.time / 90) !== Math.floor((s.time - dt) / 90))
     for (let r = 0; r < 6; r++) tickNature(s, r)
@@ -535,14 +551,20 @@ function step(s, b, input, dt) {
     const main = a === p,
       c = classes[a.c]
     for (let key of ['cd', 'inv', 'dash', 'q', 'e', 'pot']) a[key] -= dt
-    let t = near(a, [...b.enemies, ...objects])
+    let t =
+      b.lock?.hp > 0 && (main || s.stance === 2)
+        ? b.lock
+        : near(a, [...b.enemies, ...objects])
     if (!main) {
       let z = near(
         a,
         b.zones.map((o) => ({ ...o, hp: 1 })),
       )
       if (z && dist(a, z) < z.r + 10) toward(b, a, z, -dt * 136)
-      else if (dist(a, p) > 340 || (!t && dist(a, p) > 82))
+      else if (
+        dist(a, p) > (s.stance === 1 ? 112 : s.stance === 2 ? 640 : 340) ||
+        (!t && dist(a, p) > 82)
+      )
         toward(b, a, p, dt * 187)
       else if (t && dist(a, t) > c[3] * 0.8) toward(b, a, t, dt * 143)
     }
@@ -560,7 +582,8 @@ function step(s, b, input, dt) {
       a.cd <= 0 &&
       (!main || input.attack)
     ) {
-      a.cd = c[4]
+      a.swing = 0.23
+      a.cd = c[4] * (main && b.fury > 0 ? 0.56 : 1)
       a.dir = Math.sign(t.x - a.x) || 1
       let dmg =
         c[4] *
@@ -569,6 +592,14 @@ function step(s, b, input, dt) {
           ? 40 * (1 + 0.04 * s.gear + 0.07 * s.skills[0])
           : 16 + s.stories[a.id] * 1.5)
       if (b.rand() < 0.1) dmg *= 1.65
+      if (main) {
+        b.chain++
+        b.chainTime = 1.65
+        if (b.chain % 4 === 0) {
+          dmg *= 1.24
+          flash(b, t, '#ffca61', 42)
+        }
+      }
       if (main && s.skills[2]) {
         const rank = s.skills[2]
         if (s.c === 1 && b.rand() < rank * 0.07) t.root = 1.1
@@ -650,6 +681,19 @@ function step(s, b, input, dt) {
     flash(b, z, '#ff6749', z.r)
     for (let a of b.party)
       if (dist(z, a) < z.r && a.inv <= 0) {
+        if (a === p && b.guard > 0) {
+          cue(b, 'parry')
+          p.inv = 0.55
+          b.guard = 0
+          b.artCd = Math.max(0, b.artCd - 3)
+          b.guardCd = 0.85
+          flash(b, p, '#85ffff', 24, 'Aparo!')
+          if (!z.natural) {
+            hit(b, z.source, power(s) * 80)
+            z.source.root = 1.3
+          }
+          continue
+        }
         if (a === p && s.c === 0 && s.skills[2] && !z.natural)
           hit(b, z.source, 6 * power(s) * s.skills[2])
         hit(
@@ -721,4 +765,347 @@ function step(s, b, input, dt) {
     b.end = 'won'
     finish(s)
   }
+}
+
+// Mantém a dificuldade vinculada ao número total de missões, mesmo fora de ordem.
+const provinceSize = 36 * posts
+const origins = [0, 3, 2, 1, 0, 4, 1, 4, 3]
+function migrateWorld(s) {
+  if (!s.tracks) {
+    s.tracks = realms.map((_, i) =>
+      limit(s.n * posts + s.post - i * provinceSize, 0, provinceSize),
+    )
+    s.where = Math.min(5, Math.floor(s.n / 36))
+    s.reigns = s.choices.map((_, i) => i)
+  }
+  for (const key of ['bond', 'stories', 'dates', 'memories']) {
+    if (s[key].length === 9) s[key].push(...Array(9).fill(0))
+  }
+  s.lastPage ??= s.n - 1
+  s.rescued ??= []
+  s.outings ??= []
+  s.orders ??= []
+  s.alerts ??= []
+  s.relics ??= []
+  s.stance ??= 0
+  s.style ??= 0
+  s.fame ??= realms.map(() => 0)
+  initNews(s)
+  return s
+}
+function missionId(s) {
+  return s.tracks
+    ? s.where * 36 + Math.min(35, Math.floor(s.tracks[s.where] / posts))
+    : Math.min(215, s.n)
+}
+function canTravel(s, i) {
+  return (
+    Number.isInteger(i) && i >= 0 && i < 6 && (i < 5 || s.reigns.length >= 5)
+  )
+}
+function travel(s, i) {
+  if (!canTravel(s, i) || s.tracks[i] >= provinceSize || pendingCrown(s))
+    return false
+  s.where = i
+  s.post = s.tracks[i] % posts
+  return true
+}
+function pendingCrown(s) {
+  return s.tracks
+    ? s.tracks.some((p, i) => p === provinceSize && !s.reigns.includes(i))
+    : s.choices.length < Math.floor(s.n / 36)
+}
+function crownIndex(s) {
+  return s.tracks
+    ? s.tracks.findIndex((p, i) => p === provinceSize && !s.reigns.includes(i))
+    : s.choices.length
+}
+function progressIn(s, r) {
+  return Math.floor(s.tracks[r] / posts)
+}
+function nextProvince(s) {
+  if (!s.tracks || s.n >= goal) return
+  const i = s.tracks.findIndex((p, r) => p < provinceSize && canTravel(s, r))
+  if (i >= 0) travel(s, i)
+}
+function dispatch(s, i, task) {
+  if (
+    !s.met.includes(i) ||
+    s.team.includes(i) ||
+    s.orders.some((e) => e[0] === i) ||
+    task < 0 ||
+    task > 2
+  )
+    return
+  s.orders.push([i, task, 3])
+}
+function turnWorld(s) {
+  advanceNews(s)
+  if (!s.orders) return
+  for (const order of s.orders) {
+    if (--order[2] === 0) {
+      const [i, k] = order
+
+      if (k === 0) s.herb += 6
+      if (k === 1) s.gold += 95
+      if (k === 2) s.bond[i] += 2
+      s.alerts.unshift([i, k])
+      s.alerts = s.alerts.slice(0, 4)
+    }
+  }
+  s.orders = s.orders.filter((a) => a[2] > 0)
+}
+
+function cue(b, key) {
+  if (b.sound) b.sound(key)
+}
+function art(s, b) {
+  const p = b.p,
+    c = s.c,
+    mode = s.style || 0
+  const t = b.lock?.hp > 0 ? b.lock : near(p, b.enemies)
+  if (!t && [1, 2, 3, 7, 8].includes(c) && !(mode && [3, 8].includes(c)))
+    return false
+  const strength = power(s) * (1 + 0.04 * s.gear)
+  const area = (center, r, fn) => {
+    for (let e of b.enemies) if (e.hp > 0 && dist(center, e) < r) fn(e)
+  }
+  function hitArt(e, v) {
+    hit(b, e, v * strength, classes[c][1])
+    b.fx.push({
+      x: p.x,
+      y: p.y,
+      to: { x: e.x, y: e.y },
+      t: 0.18,
+      color: classes[c][1],
+    })
+  }
+  const push = (e) => {
+    toward(b, e, p, -132)
+    e.root = 2
+    hitArt(e, 58)
+  }
+  const bloom = (target, count, kind) =>
+    b.pulses.push({
+      x: target.x,
+      y: target.y,
+      count,
+      kind,
+      delay: kind === 'star' ? 0.6 : 0,
+    })
+  switch (2 * c + mode) {
+    case 0:
+      for (let a of b.party) a.inv = Math.max(2, a.inv)
+      break
+    case 1:
+      area(p, 215, (e) => {
+        e.root = 3
+        hitArt(e, 65)
+      })
+      break
+    case 2:
+      area(t, 180, (e) => {
+        e.root = 3.5
+        e.dot = 6
+        hitArt(e, 30)
+      })
+      break
+    case 3:
+      for (let e of b.enemies
+        .slice()
+        .sort((a, d) => dist(p, a) - dist(p, d))
+        .slice(0, 5))
+        hitArt(e, 59)
+      break
+    case 4:
+      bloom(t, 1, 'star')
+      break
+    case 5: {
+      const x = p.x,
+        y = p.y
+      p.x = t.x
+      p.y = t.y
+      t.x = x
+      t.y = y
+      p.inv = 1.5
+      area(p, 190, (e) => {
+        e.root = 3
+        hitArt(e, 55)
+      })
+      break
+    }
+    case 6:
+      toward(b, p, t, Math.max(0, dist(p, t) - 30))
+      p.inv = 0.6
+      hitArt(t, t.hp / t.max < 0.42 ? 202 : 98)
+      break
+    case 7:
+      p.inv = 2.1
+      p.dash = 0
+      area(p, 240, (e) => {
+        e.cd += 2
+        e.root = 1.5
+      })
+      break
+    case 8: {
+      let a = b.party.slice().sort((a, d) => a.hp / a.max - d.hp / d.max)[0]
+      heal(b, a, a.max * 0.46, true)
+      break
+    }
+    case 9:
+      bloom(p, 3, 'dawn')
+      break
+    case 10:
+      area(p, 500, (e) => {
+        e.root = 3.2
+        hitArt(e, 49)
+      })
+      break
+    case 11:
+      bloom(p, 6, 'green')
+      break
+    case 12:
+      area(p, 232, push)
+      break
+    case 13:
+      b.fury = 6
+      break
+    case 14:
+      area(p, 275, (e) => {
+        hitArt(e, 53)
+        heal(b, p, p.max * 0.055)
+      })
+      break
+    case 15:
+      area(t, 252, (e) => {
+        e.dot = 8
+        e.root = 1.4
+        hitArt(e, 38)
+      })
+      break
+    case 16:
+      toward(b, t, p, Math.max(0, dist(p, t) - 51))
+      t.root = 3
+      hitArt(t, 128)
+      break
+    case 17:
+      for (let a of b.party) {
+        a.inv = Math.max(a.inv, 1.2)
+        area(a, 134, push)
+      }
+      break
+  }
+  p.cast = 0.4
+  flash(b, p, classes[c][1], 162)
+  cue(b, 'ember')
+  return true
+}
+function tactics(s, b, input, dt) {
+  const p = b.p
+  b.guard -= dt
+  b.guardCd -= dt
+  b.fury -= dt
+  b.artCd -= dt
+  b.chainTime -= dt
+  if (b.chainTime <= 0) b.chain = 0
+  if (input.guard && b.guardCd <= 0) {
+    b.guard = 0.42
+    b.guardCd = 2.4
+    flash(b, p, '#76fafa', 55)
+  }
+  if (input.art && b.artCd <= 0 && art(s, b))
+    b.artCd = 10 - (s.relics?.length || 0) * 0.08
+  if (b.lock && b.lock.hp <= 0) b.lock = null
+  for (let a of [...b.party, ...b.enemies]) {
+    a.swing = Math.max(0, (a.swing || 0) - dt)
+    a.cast = Math.max(0, (a.cast || 0) - dt)
+    a.blink = Math.max(0, (a.blink || 0) - dt)
+  }
+  for (let o of b.pulses) {
+    o.delay -= dt
+    if (o.delay > 0) continue
+    const star = o.kind === 'star',
+      green = o.kind === 'green'
+    o.delay = 0.88
+    o.count--
+    flash(b, o, green ? '#67ffc8' : '#ffe399', 218)
+    if (!green)
+      for (let e of b.enemies)
+        if (dist(e, o) < 218) hit(b, e, power(s) * (star ? 148 : 36), '#ffdb74')
+    if (!star)
+      for (let a of b.party) if (dist(a, o) < 218) heal(b, a, a.max * 0.08)
+  }
+  b.pulses = b.pulses.filter((o) => o.count > 0)
+}
+
+function initNews(s) {
+  s.rumors ??= realms.map((_, r) => (r === 0 ? 7 : 0))
+  s.edicts ??= realms.map(() => 0)
+  s.caravan ??= 0
+  s.cargo ??= -1
+  s.shipped ??= []
+  s.feed ??= []
+  s.days ??= 0
+}
+function advanceNews(s) {
+  if (!s.rumors) return
+  s.days++
+  for (let r = 0; r < 6; r++) {
+    if (s.rumors[r] > 0 && !--s.rumors[r]) {
+      s.feed.unshift([r, 0])
+      s.edicts[r] = 0
+      s.ecology[r][2] = Math.max(1, s.ecology[r][2] - 4)
+    }
+  }
+  if (s.days % 3 === 0) {
+    s.caravan = (s.caravan + 1) % (s.reigns.length >= 5 ? 6 : 5)
+    if (!s.rumors[s.caravan]) s.rumors[s.caravan] = 8
+  }
+  s.feed = s.feed.slice(0, 6)
+}
+function respond(s, r, what) {
+  if (!s.rumors[r] || !canTravel(s, r) || ![1, 2].includes(what)) return
+  if (what === 1) {
+    if (s.herb < 2) return
+    s.herb -= 2
+    s.fame[r] += 3
+    s.ecology[r][2] = Math.min(38, s.ecology[r][2] + 7)
+    s.feast = Math.max(s.feast, 3)
+  } else {
+    s.gold += 65
+    s.fame[r]++
+    s.ecology[r][2] = Math.max(1, s.ecology[r][2] - 3)
+  }
+  s.edicts[r] = what
+  s.rumors[r] = 0
+  s.feed.unshift([r, what])
+  s.feed = s.feed.slice(0, 6)
+}
+const destination = (r) => (r === 5 ? 1 : (r + 1) % 5)
+function deliver(s, r) {
+  if (s.cargo >= 0 && destination(s.cargo) === r) {
+    s.shipped.push(s.cargo)
+    s.cargo = -1
+    s.herb += 5
+    s.gold += 150
+    s.fame[r] += 2
+    return true
+  }
+  if (s.cargo < 0 && !s.shipped.includes(r)) {
+    s.cargo = r
+    return true
+  }
+  return false
+}
+function discount(s) {
+  return s.tracks
+    ? Math.min(20, s.fame[s.where] + (s.where === s.caravan ? 8 : 0))
+    : 0
+}
+function quote(s, key) {
+  return key === 'house'
+    ? price
+    : Math.ceil(
+        (key === 'herb' ? 15 : (s[key] + 1) * 55) * (1 - discount(s) / 100),
+      )
 }

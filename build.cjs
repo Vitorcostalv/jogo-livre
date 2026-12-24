@@ -12,7 +12,18 @@ let html = read('index.html')
   .replace(/<link rel="stylesheet"[^>]*>/, () => '<style>' + css + '</style>')
   .replace(
     /<script src="([^"]+)"><\/script>/g,
-    (_, file) => '<script>' + read(file) + '</script>',
+    (_, file) =>
+      '<script>' +
+      (file === 'media.js'
+        ? read(file).replace(
+            /['"]([a-z]+\.mp3)['"]/g,
+            (_, name) =>
+              "'data:audio/mpeg;base64," +
+              fs.readFileSync(name).toString('base64') +
+              "'",
+          )
+        : read(file)) +
+      '</script>',
   )
 if (/<script src=|url\(["']?[a-z]+\.webp/.test(html))
   throw Error('Restou uma dependência externa')

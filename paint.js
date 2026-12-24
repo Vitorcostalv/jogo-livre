@@ -282,7 +282,20 @@ function person(a, now, main = false) {
     g.globalAlpha = 0.6
   }
   if (a.inv > 0.4) ring({ x: 0, y: -20 }, 29, '#85ffff', '#9efaff21')
-  g.translate(0, -Math.abs(walk))
+  const swing = a.swing || 0,
+    castGlow = a.cast || 0
+  if (a.blink > 0) g.globalAlpha = 0.56
+  if (castGlow > 0) {
+    for (let j = 0; j < 8; j++) {
+      const phi = j * 0.785 + castGlow * 6
+      rect(Math.cos(phi) * 36, -22 + Math.sin(phi) * 32, 6, 6, cloth)
+    }
+  }
+  if (a.root > 0) ring({ x: 0, y: -3 }, 24, '#8af4c2', '#74ebaa3b')
+  g.translate(
+    Math.sin(swing * 14) * 4,
+    -Math.abs(walk) - Math.round(Math.sin(now * 3 + a.x * 0.02) * 1.2),
+  )
   rect(-12, -20, 9, 19 + walk, ink)
   rect(3, -20, 9, 19 - walk, ink)
   rect(-9, -12, 6, 6, '#774a34')
@@ -322,7 +335,18 @@ function person(a, now, main = false) {
     for (let j = -1; j <= 1; j++) rect(j * 11 - 3, -57, 5, 9, '#ffe6a0')
   }
   rect(-14, -32, 28, 5, cloth)
-  rect(-24, -32 + walk, 13, 5, cloth)
+  for (let i = 0; i < 5; i++)
+    rect(
+      -17 - i * 4,
+      -32 + walk + Math.sin(now * 5 - i) * 2 + i * 0.45,
+      6,
+      5,
+      cloth,
+    )
+  g.save()
+  g.translate(15, -21)
+  g.rotate(swing ? Math.sin(swing * 18) * 1.25 : -castGlow * 1.3)
+  g.translate(-15, 21)
   if (k === 1) {
     line(16, -43, 25, -24, '#814524', 4)
     line(25, -24, 16, -7, '#814524', 4)
@@ -339,7 +363,15 @@ function person(a, now, main = false) {
   }
   rect(13, -24, 7, 7, skin)
   g.restore()
-  if (a.hp > 0) {
+  if (swing && armed) {
+    g.strokeStyle = cloth
+    g.lineWidth = 4
+    g.beginPath()
+    g.arc(0, -23, 45, -1.8 + swing * 8, 0.2 + swing * 8)
+    g.stroke()
+  }
+  g.restore()
+  if (a.hp > 0 && !a.civil) {
     if (a.veteran)
       label(foes[a.kind] + ' ★', a.x, Math.max(18, a.y - 69), '#ffdd91', 12)
     if (a.boss)
@@ -367,6 +399,7 @@ function render(canvas, s, b) {
   g.drawImage(ground, 0, 0)
   const p = palettes[b.m.r],
     now = b.elapsed
+  weatherLayer(b, now)
   if (![3, 5].includes(b.type))
     b.nodes.forEach((n, i) => {
       let c = n.open
@@ -374,6 +407,11 @@ function render(canvas, s, b) {
         : b.type === 4 && i !== b.done
           ? '#b4a99b'
           : '#ffe494'
+      if (!n.open)
+        for (let j = 0; j < 6; j++) {
+          const a = j * 1.047 + now
+          rect(n.x + Math.cos(a) * 59, n.y + Math.sin(a) * 59, 4, 4, c)
+        }
       ring(n, 60, c, n.open ? '#50f39525' : '#ffbd3d23')
       if (!n.open) {
         if (b.type === 0) {
@@ -421,6 +459,23 @@ function render(canvas, s, b) {
       '#ff483967',
     )
   }
+  if (b.lock) {
+    ring(b.lock, 33, '#fff9cb', '#ff5e2122')
+    label('▼', b.lock.x, b.lock.y - 85 + 5 * Math.sin(now * 7), '#ffef82', 17)
+  }
+  for (let o of b.pulses) {
+    ring(o, 214, '#f6edaa', '#9ef98a22')
+    if (o.kind === 'star')
+      line(
+        o.x + o.delay * 210,
+        o.y - o.delay * 550,
+        o.x + o.delay * 210 + 19,
+        o.y - o.delay * 550 - 42,
+        '#fecc84',
+        13,
+      )
+  }
+  if (b.guard > 0) ring({ x: b.p.x, y: b.p.y - 21 }, 43, '#89fff8', '#60dbea55')
   ring(b.p, 23, '#76fff4', '#00cece21')
   let all = [...b.walls, ...b.party, ...b.enemies]
   for (let a of all.sort((x, y) => x.y - y.y)) {
@@ -428,7 +483,7 @@ function render(canvas, s, b) {
       g.globalAlpha = b.party.some((h) => dist(h, a) < 100 && h.y < a.y)
         ? 0.36
         : 1
-      b.m.k === 5 ? pillar(a.x, a.y, p) : tree(a.x, a.y, p, a.r / 31)
+      scenery(a, b.m, p, now)
       g.globalAlpha = 1
     } else {
       if (a.boss) a.name = a.royal ? b.m.land[2] : wardens[b.m.r][b.m.ch]
@@ -437,9 +492,26 @@ function render(canvas, s, b) {
   }
   for (let f of b.fx) {
     g.globalAlpha = limit(f.t * 4, 0, 1)
-    if (f.to) line(f.x, f.y - 22, f.to.x, f.to.y - 23, f.color, 4)
-    else if (f.label) label(f.label, f.x, f.y - 82 + f.t * 70, f.color, 16)
-    else ring(f, f.r * (1 - f.t * 2), f.color, f.color + '33')
+    if (f.to) {
+      const k = 1 - f.t / 0.18,
+        x = f.x + (f.to.x - f.x) * k,
+        y = f.y + (f.to.y - f.y) * k - 22
+      line(x, y, x - (f.to.x - f.x) * 0.2, y - (f.to.y - f.y) * 0.2, f.color, 4)
+      oval(x, y, 6, 6, '#fff6c8')
+    } else if (f.label) label(f.label, f.x, f.y - 82 + f.t * 70, f.color, 16)
+    else {
+      ring(f, f.r * (1 - f.t * 2), f.color, f.color + '33')
+      for (let j = 0; j < 9; j++) {
+        const phi = j * 0.698 + f.t * 1.4
+        rect(
+          f.x + Math.cos(phi) * f.r * (1 - f.t),
+          f.y + Math.sin(phi) * f.r * (1 - f.t),
+          4,
+          4,
+          f.color,
+        )
+      }
+    }
   }
   g.globalAlpha = 1
   const night = Math.max(0, -Math.cos(s.time / 65))
@@ -449,5 +521,96 @@ function render(canvas, s, b) {
     let x = (i * 317 + now * 13) % 1080,
       y = (i * 89 + Math.sin(i + now) * 9 + now * (b.m.r === 3 ? 42 : 4)) % 760
     rect(x, y, 3, 3, b.m.r === 3 ? 'white' : '#fff0a899')
+  }
+}
+
+// Cada reino tem uma silhueta de obstáculo e fenômenos ambientais próprios.
+function scenery(a, m, p, t) {
+  const { x, y, r } = a
+  if (m.k === 5) {
+    pillar(x, y, p)
+    for (let i = 0; i < 6; i++)
+      oval(
+        x + Math.sin(t * 8 + i) * 3,
+        y - 115 - i * 4,
+        11 - i,
+        10 - i,
+        i < 3 ? '#f77e32' : '#ffe88e',
+      )
+    return
+  }
+  let breeze = Math.sin(t * 1.9 + x) * 0.04
+  g.save()
+  g.translate(x, y)
+  g.transform(1, 0, breeze, 1, 0, 0)
+  if (m.r === 2) {
+    rect(-25, -25, 50, 24, '#854130')
+    rect(-17, -53, 32, 36, '#d38442')
+    for (let i = 0; i < 4; i++) rect(-15 + i * 7, -59, 3, 41, '#ffbd66')
+    rect(-18, -64, 36, 9, '#a65534')
+    rect(-25, -69, 50, 7, '#ffbd67')
+  } else if (m.r === 4) {
+    rect(-7, -65, 14, 65, '#604271')
+    for (let j = 0; j < 5; j++)
+      rect(-14 - j * 6, -86 + j * 7, 28 + j * 12, 9, p[j % 2 ? 6 : 7])
+    for (let j = 0; j < 6; j++)
+      oval(-36 + j * 13, -51 + Math.sin(t * 2 + j) * 6, 3, 4, '#9cffe9')
+  } else if (m.r === 1) {
+    rect(-6, -79, 12, 76, '#624534')
+    for (let i = -3; i <= 3; i++)
+      for (let j = 0; j < 8; j++)
+        rect(
+          i * j * 2,
+          -69 - j * 6 + j * j * 0.9 + Math.sin(t + j * 0.6) * 3,
+          12,
+          9,
+          p[5 + (Math.abs(i) % 3)],
+        )
+  } else tree(0, 0, p, r / 31)
+  g.restore()
+}
+function weatherLayer(b, t) {
+  const r = b.m.r
+  if (b.m.k === 5) {
+    for (let j = 0; j < 7; j++) {
+      let x = 110 + 148 * j
+      g.fillStyle = '#fff4af13'
+      g.beginPath()
+      g.moveTo(x, 0)
+      g.lineTo(x + 142, 440)
+      g.lineTo(x + 205, 440)
+      g.lineTo(x + 50, 0)
+      g.fill()
+    }
+  } else if (r === 1) {
+    for (let j = 0; j < 6; j++) {
+      const y = 64 + j * 127
+      for (let i = 0; i < 8; i++)
+        rect(
+          41 + ((i * 182 + t * 16) % 980),
+          y + Math.sin(t + i) * 6,
+          24,
+          2,
+          '#a4fff587',
+        )
+    }
+  } else if (r === 3 || r === 2) {
+    for (let i = 0; i < 155; i++) {
+      const x = (i * 133 + t * (r === 3 ? 25 : 120)) % 1080,
+        y = (i * 73 + t * (r === 3 ? 49 : 5)) % 760
+      rect(x, y, r === 3 ? 4 : 19, 3, r === 3 ? '#f5faffad' : '#ecbb7766')
+    }
+  } else {
+    for (let i = 0; i < 26; i++) {
+      let x = (i * 387 + t * 20) % 1080,
+        y = 10 + ((i * 157) % 719) + Math.sin(i + t) * 9
+      oval(
+        x,
+        y,
+        9,
+        3,
+        r === 4 ? '#db8bf47d' : r === 0 ? '#b0d46688' : '#ffdc84bd',
+      )
+    }
   }
 }

@@ -68,7 +68,9 @@ function suite() {
   console.log(
     'Classes, morte, mapa, palácios, grupo, vínculos, casa, talentos e serialização OK',
   )
-  s = start(Number(config.CLASS || 1), 'Teste')
+  s = migrateWorld(start(Number(config.CLASS || 1), 'Teste'))
+  s.style = Number(config.ART || 0)
+  s.stance = Number(config.STANCE || 0)
   recruit(s, 0)
   recruit(s, 1)
   let failures = 0,
@@ -85,7 +87,7 @@ function suite() {
     for (let key of ['gear', 'armor']) buy(s, key)
     if (s.herb < 8) buy(s, 'herb')
     let b = battle(s)
-    while (!b.end && b.elapsed < 240) {
+    while (!b.end && b.elapsed < 330) {
       let p = b.p,
         t = near(p, b.enemies),
         node = b.nodes.find((n) => !n.open)
@@ -122,6 +124,8 @@ function suite() {
           e: !!t,
           attack: true,
           h: p.hp < p.max * 0.5,
+          art: !!config.ART && !!t,
+          guard: !!config.ART && !!z && z.t < 0.35,
           dash: !!z,
         },
         Number(config.DT || 0.05),

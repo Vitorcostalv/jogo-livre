@@ -50,6 +50,8 @@ function parse(raw) {
     new Set(a.team).size !== a.team.length
   )
     throw Error()
+  migrateWorld(a)
+  validateWorld(a)
   const template = start(0, '')
   for (const key of Object.keys(template)) {
     const v = a[key]
@@ -75,9 +77,8 @@ function parse(raw) {
     !Array.isArray(a.team) ||
     !Array.isArray(a.met) ||
     !Array.isArray(a.choices) ||
-    a.met.length > 9 ||
-    a.choices.length > Math.floor(a.n / 36) ||
-    a.choices.length < Math.floor(a.n / 36) - Number(a.n % 36 === 0) ||
+    a.met.length > cast.length ||
+    a.choices.length !== a.reigns.length ||
     a.skills.some((x) => x > 5) ||
     a.dates.some((x) => x > 3) ||
     a.stories.some((x) => x > 3)
@@ -85,7 +86,7 @@ function parse(raw) {
     throw Error()
   if (
     [...a.team, ...a.met].some((i) => !cast[i]) ||
-    a.spouse > 8 ||
+    a.spouse >= cast.length ||
     a.choices.some((i) => i > 1) ||
     a.choices.length > 6 ||
     a.ecology.some(
@@ -160,6 +161,7 @@ function dialog(tag, title, body, actions) {
   )
 }
 function title() {
+  music('tide')
   active = false
   app.innerHTML =
     '<section class="title"><div>' +
@@ -168,6 +170,8 @@ function title() {
     (s ? btn('Continuar • Nv. ' + s.level, 'camp()', 'primary') : '') +
     btn('Nova jornada', 'create(0)', s ? '' : 'primary') +
     btn('Importar partida', "$('file').click()") +
+    btn('Ver abertura', 'intro(true)') +
+    btn(soundText(), 'toggleMusic()', 'sound') +
     '</div></div></section>'
 }
 function create(i) {
@@ -212,8 +216,11 @@ function create(i) {
 }
 function begin() {
   if (s && !confirm('Iniciar de novo e substituir a partida salva?')) return
-  s = start(selected, clean($('name').value))
+  s = migrateWorld(start(selected, clean($('name').value)))
   save()
+  intro()
+}
+function prologue() {
   dialog(
     'Prólogo • A dívida',
     'A lâmpada acesa',
@@ -229,12 +236,16 @@ const tabs = [
   'Casa',
   'Crônicas',
   'Opções',
+  'Mapa',
+  'Ordens',
+  'Notícias',
 ]
 function camp(tab = 0) {
-  if (s.choices.length < Math.floor(s.n / 36)) return decision()
+  music(tab === 4 ? 'hearth' : 'tide')
+  if (pendingCrown(s)) return decision()
   save()
   b = null
-  const m = mission(Math.min(s.n, goal - 1)),
+  const m = mission(missionId(s)),
     c = classes[s.c]
   const head =
     '<header>' +
@@ -254,13 +265,31 @@ function camp(tab = 0) {
       .map((t, i) => btn(t, 'camp(' + i + ')', tab === i ? 'on' : ''))
       .join('') +
     '</nav>'
-  page(head + [journey, roster, talents, shop, home, journal, options][tab](m))
+  page(
+    head +
+      [
+        journey,
+        roster,
+        talents,
+        shop,
+        home,
+        journal,
+        options,
+        atlas,
+        ordersPanel,
+        bulletin,
+      ][tab](m),
+  )
 }
 function journey(m) {
   const eco = s.ecology[m.r],
     complete = s.n === goal
   return (
-    '<div class="split"><div class="stack"><div class="scene card">' +
+    '<div class="split"><div class="stack"><div class="scene card panorama" style="--h:' +
+    (m.r % 2) * 100 +
+    '%;--v:' +
+    Math.floor(m.r / 2) * 50 +
+    '%">' +
     eye('Reino ' + (m.r + 1) + ' • ' + m.land[0]) +
     '<h2>' +
     (complete ? 'Depois da maré' : m.area) +
@@ -270,7 +299,9 @@ function journey(m) {
         complete ? 'Ver final' : 'Partir para o posto ' + (s.post + 1),
         complete ? 'ending()' : 'play()',
         'primary',
-      ) + btn('Preparar grupo', 'camp(1)'),
+      ) +
+        btn('Explorar', 'explore(s.where)') +
+        btn('Viajar', 'camp(7)'),
     ) +
     '</div>' +
     card(
@@ -278,19 +309,27 @@ function journey(m) {
         '<p>' +
         m.story +
         '</p>' +
-        (s.n ? '<p><em>' + discovery(s.n - 1) + '</em></p>' : '') +
+        (s.n && s.lastPage >= 0
+          ? '<p><em>' + discovery(s.lastPage) + '</em></p>'
+          : '') +
         row(
           realms
             .map(
               (r, i) =>
                 '<small>' +
-                (i < m.r ? '✓ ' : i === m.r ? '◆ ' : '◇ ') +
+                (s.reigns.includes(i) ? '✓ ' : i === m.r ? '◆ ' : '◇ ') +
                 r[0] +
                 '</small>',
             )
             .join(' · '),
         ),
     ) +
+    (s.rumors.some(Boolean)
+      ? btn(
+          'Notícias • ' + s.rumors.filter(Boolean).length + ' pedidos de ajuda',
+          'camp(9)',
+        )
+      : '') +
     '</div><div class="stack">' +
     card(
       eye('Missão ' + Math.min(s.n + 1, 216) + ' / 216') +
@@ -316,7 +355,7 @@ function journey(m) {
             '</small>') +
         '<hr>' +
         eye('Grupo • ' + (1 + s.team.length) + '/4') +
-        row(pic(s.c) + s.team.map((i) => pic(cast[i][1])).join('')) +
+        row(pic(s.c) + s.team.map((i) => face(i)).join('')) +
         (!s.team.length ? '<p>Há aliados disponíveis no grupo.</p>' : '') +
         '<hr>' +
         eye('Experiência • ' + s.xp + ' / ' + (80 + s.level * 30)) +
@@ -345,7 +384,7 @@ function roster() {
           inTeam = s.team.includes(i)
         return card(
           row(
-            pic(c) +
+            face(i) +
               '<div><strong>' +
               name +
               (love ? ' ♡' : '') +
@@ -370,11 +409,17 @@ function roster() {
                       : 'Recrutar',
                   'recruit(s,' + i + ');camp(1)',
                   has ? '' : 'primary',
-                  has && !inTeam && s.team.length === 3,
+                  s.orders.some((o) => o[0] === i) ||
+                    (has && !inTeam && s.team.length === 3),
                 ) +
                 btn('Conversar', 'talk(' + i + ')', '', !has) +
                 '</div>'
-              : '<small>Chega após a missão ' + joins[i] + '.</small>'),
+              : i < 9
+                ? '<small>Chega após a missão ' + joins[i] + '.</small>'
+                : btn(
+                    'Procurar em ' + realms[origins[i - 9]][0],
+                    'explore(' + origins[i - 9] + ')',
+                  )),
         )
       })
       .join('') +
@@ -386,7 +431,7 @@ function talk(i) {
     phase = s.stories[i],
     date = s.dates[i],
     need = [0, 3, 8][phase]
-  let body = pic(a[1], 'big') + '<h3>' + a[3] + '</h3>'
+  let body = face(i, 'big') + '<h3>' + a[3] + '</h3>'
   for (let j = 0; j < phase; j++) body += '<p>' + a[4 + j] + '</p>'
   let actions = ''
   if (phase < 3)
@@ -446,7 +491,7 @@ function wedding(i) {
   dialog(
     'Casamento',
     'Duas chaves',
-    pic(cast[i][1], 'big') +
+    face(i, 'big') +
       '<p>' +
       cast[i][0] +
       ' segura sua mão. As alianças foram feitas com o bronze de um sino que nunca mais vai cobrar uma dívida. Ao anoitecer vocês atravessam a porta de casa juntos.</p>',
@@ -476,7 +521,7 @@ function home() {
         ? 'Cama de casal, lareira, mesa para dois e uma pequena biblioteca.'
         : (a
             ? row(
-                pic(a[1]) +
+                face(s.spouse) +
                   '<div><strong>' +
                   a[0] +
                   ' mora aqui com você.</strong><br>' +
@@ -522,7 +567,22 @@ function talents() {
   return (
     '<h2>' +
     c[0] +
-    '</h2><p>' +
+    '</h2>' +
+    card(
+      eye('Habilidade ativa • R') +
+        '<div class="grid two">' +
+        arts[s.c]
+          .map(([n, d], i) =>
+            btn(
+              n + '<br><small>' + d + '</small>',
+              's.style=' + i + ';camp(2)',
+              s.style === i ? 'on' : '',
+            ),
+          )
+          .join('') +
+        '</div><p>Use G para aparar. Um bloqueio no instante certo reduz a recarga de R. Cada relíquia também reduz o intervalo.</p>',
+    ) +
+    '<p>' +
     points() +
     ' pontos disponíveis. Dois pontos liberam o próximo talento do ramo.</p><div class="grid two">' +
     ['Combate', 'Sobrevivência']
@@ -560,14 +620,20 @@ function talents() {
 }
 function shop() {
   return (
-    '<h2>Mercado da estrada</h2><div class="grid roster">' +
+    '<h2>Mercado da estrada</h2><p>Caravana em ' +
+    realms[s.caravan][0] +
+    ' · Prestígio local ' +
+    s.fame[s.where] +
+    ' · Desconto ' +
+    discount(s) +
+    '%</p><div class="grid roster">' +
     [
       ['gear', 'Arma', '+4% de dano base'],
       ['armor', 'Armadura', '+4% de vida base'],
       ['herb', 'Erva', 'Para curas e encontros'],
     ]
       .map(([k, t, d]) => {
-        let cost = k === 'herb' ? 15 : (s[k] + 1) * 55,
+        let cost = quote(s, k),
           max = k !== 'herb' && s[k] >= 20
         return card(
           eye(t) +
@@ -600,33 +666,33 @@ function journal() {
       .map((r, i) =>
         card(
           eye('Reino ' + (i + 1)) +
-            (i * 36 <= s.n ? crown(i) : '') +
+            (s.tracks[i] > 0 || s.where === i ? crown(i) : '') +
             '<h3>' +
             r[0] +
             ' • ' +
             r[1] +
             '</h3>' +
-            (i * 36 > s.n
+            (s.tracks[i] === 0 && s.where !== i
               ? 'Ainda não explorado'
               : r[4]
                   .split('|')
                   .map((t, j) =>
-                    i * 36 + j * 6 <= s.n
+                    j * 6 <= progressIn(s, i)
                       ? '<p><b>' +
                         r[3].split('|')[j] +
                         '</b> — ' +
                         t +
                         '</p><ol>' +
                         reports[i * 6 + j]
-                          .slice(0, limit(s.n - i * 36 - j * 6, 0, 6))
+                          .slice(0, limit(progressIn(s, i) - j * 6, 0, 6))
                           .map((line) => '<li>' + line + '</li>')
                           .join('') +
                         '</ol>'
                       : '',
                   )
                   .join('') +
-                (i < s.choices.length
-                  ? '<em>' + r[6 + s.choices[i]] + '</em>'
+                (s.reigns.includes(i)
+                  ? '<em>' + r[6 + s.choices[s.reigns.indexOf(i)]] + '</em>'
                   : '')),
         ),
       )
@@ -636,15 +702,15 @@ function journal() {
 }
 function decision() {
   save()
-  const r = realms[s.choices.length]
+  const r = realms[crownIndex(s)]
   dialog(
     r[1],
     r[2],
-    crown(s.choices.length) +
+    crown(crownIndex(s)) +
       '<p>' +
       r[4].split('|')[5] +
       '</p><p>' +
-      discovery(s.n - 1) +
+      discovery(s.lastPage) +
       '</p><p>Seu decreto mudará a história do reino.</p>',
     r[5]
       .split('|')
@@ -653,7 +719,7 @@ function decision() {
   )
 }
 function decree(i) {
-  const r = realms[s.choices.length]
+  const r = realms[crownIndex(s)]
   choose(s, i)
   save()
   dialog(
@@ -668,7 +734,14 @@ function ending() {
     'Epílogo',
     'As Seis Marés',
     realms
-      .map((r, i) => '<p><b>' + r[0] + '</b> — ' + r[6 + s.choices[i]] + '</p>')
+      .map(
+        (r, i) =>
+          '<p><b>' +
+          r[0] +
+          '</b> — ' +
+          r[6 + s.choices[s.reigns.indexOf(i)]] +
+          '</p>',
+      )
       .join('') +
       (s.spouse >= 0
         ? '<p>' +
@@ -680,7 +753,11 @@ function ending() {
 }
 function options() {
   return card(
-    '<h2>Como jogar</h2><p>WASD ou setas para andar. Segure Espaço para atacar o alvo mais próximo ao alcance. Q usa a técnica, E a especial, Shift esquiva, H consome uma erva, Esc pausa. No celular use o controle circular e os botões.</p><p>Desvie das áreas vermelhas. Ande sobre as ervas amarelas para coletar. Nos postos de defesa, mantenha os inimigos fora dos círculos. O jogo salva ao terminar cada posto. Sair no meio reinicia o posto.</p>' +
+    '<h2>Som e controles</h2>' +
+      btn(soundText(), 'toggleMusic()', 'sound') +
+      '<label> Volume <input aria-label="Volume" type="range" min="0" max="1" step="0.05" value="' +
+      volume +
+      '" oninput="loudness(this.value)"></label><h3>Como jogar</h3><p>WASD ou setas para andar. Segure Espaço para atacar o alvo mais próximo ao alcance. Q usa a técnica, E a especial, R usa a habilidade escolhida em Talentos, G apara com uma janela de 0,42 s, Shift esquiva, H consome uma erva, Esc pausa. No celular use o controle circular e os botões.</p><p>Desvie das áreas vermelhas. Ande sobre as ervas amarelas para coletar. Nos postos de defesa, mantenha os inimigos fora dos círculos. O jogo salva ao terminar cada posto. Sair no meio reinicia o posto.</p>' +
       row(
         btn('Exportar partida', 'backup()', 'primary') +
           btn('Importar', "$('file').click()") +
@@ -695,9 +772,11 @@ function release() {
   stick = [0, 0]
 }
 function play() {
+  music('tide')
   $('notice').textContent = ''
   if (s.n >= goal) return ending()
   b = battle(s)
+  b.sound = effect
   ground = null
   release()
   const c = classes[s.c]
@@ -705,7 +784,7 @@ function play() {
     '<div class="arena"><div class="hud"><div id="health"></div><div id="status"></div>' +
     btn('Ⅱ Pausa', 'pause()') +
     '</div><canvas id="world" width="1080" height="760"></canvas><div class="actions"><div id="stick"><i></i></div>' +
-    ['attack', 'q', 'e', 'dash', 'h']
+    ['attack', 'q', 'e', 'art', 'guard', 'dash', 'h']
       .map(
         (k, i) =>
           '<button class="' +
@@ -715,7 +794,15 @@ function play() {
           '" id="' +
           k +
           '">' +
-          ['Atacar • Espaço', c[5], c[6], 'Esquiva', 'Curar'][i] +
+          [
+            'Atacar • Espaço',
+            c[5],
+            c[6],
+            arts[s.c][s.style][0],
+            'Aparar',
+            'Esquiva',
+            'Curar',
+          ][i] +
           '</button>',
       )
       .join('') +
@@ -735,6 +822,15 @@ function play() {
           touch[key] = false
           el.classList.remove('pressed')
         }
+  }
+  $('world').onpointerdown = (e) => {
+    const box = e.target.getBoundingClientRect(),
+      v = {
+        x: ((e.clientX - box.left) * 1080) / box.width,
+        y: ((e.clientY - box.top) * 760) / box.height + 20,
+      },
+      t = near(v, b.enemies)
+    b.lock = t && dist(v, t) < 65 && t !== b.lock ? t : null
   }
   const pad = $('stick')
   pad.onpointerdown = (e) => {
@@ -757,7 +853,7 @@ function play() {
   }
   render($('world'), s, b)
   hud()
-  if (s.n % 36 === 35 && s.post === posts - 1) royalIntro()
+  if (missionId(s) % 36 === 35 && s.post === posts - 1) royalIntro()
   else if (!s.n && !s.post) pause(true)
   else resume()
 }
@@ -785,15 +881,29 @@ function hud() {
     b.maxWaves +
     ' · ' +
     b.enemies.length +
-    ' vivos'
+    ' vivos' +
+    (b.chain >= 2 ? ' · ×' + b.chain : '')
   for (const [k, labelText, cd] of [
     ['q', 'Q • ' + c[5], p.q],
     ['e', 'E • ' + c[6], p.e],
+    ['art', 'R • ' + arts[s.c][s.style][0], b.artCd],
+    ['guard', 'G • Aparar', b.guardCd],
     ['dash', 'Shift • Esquiva', p.dash],
     ['h', 'H • Curar', p.pot],
   ]) {
     const el = $(k)
-    el.textContent = cd > 0 ? Math.ceil(cd) + ' s' : labelText
+    const compact = innerHeight <= 540 || innerWidth < 640
+    const brief = {
+      q: 'Técnica',
+      e: 'Especial',
+      art: arts[s.c][s.style][0],
+      guard: 'Aparar',
+      dash: 'Esquiva',
+      h: 'Curar',
+    }
+    el.textContent =
+      cd > 0 ? Math.ceil(cd) + ' s' : compact ? brief[k] : labelText
+    $('attack').textContent = compact ? 'Atacar' : 'Atacar • Espaço'
     el.style.opacity = cd > 0 ? 0.63 : 1
   }
 }
@@ -824,7 +934,7 @@ function pause(intro = false) {
     b.maxWaves +
     ' ondas.</p><p>' +
     conditions[b.m.r].join(' • ') +
-    '</p><p>Ande com WASD ou o controle circular. Segure Atacar ou Espaço para acertar o inimigo mais próximo. Saia das áreas vermelhas antes que explodam.</p><p><b>Q • ' +
+    '</p><p>Toque num inimigo para focá-lo. G apara o ataque e R usa o talento ativo. Ande com WASD ou o controle circular. Segure Atacar ou Espaço para acertar o inimigo mais próximo. Saia das áreas vermelhas antes que explodam.</p><p><b>Q • ' +
     classes[s.c][5] +
     '</b> — ' +
     classes[s.c][7] +
@@ -855,6 +965,8 @@ function frame(now) {
     dash: keys.shift,
     q: keys.q,
     e: keys.e,
+    art: keys.r,
+    guard: keys.g,
     h: keys.h,
   }
   for (let k in touch) if (touch[k] || queued[k]) input[k] = true
@@ -867,7 +979,7 @@ function frame(now) {
     active = false
     release()
     if (b.end === 'won') save()
-    if (s.choices.length < Math.floor(s.n / 36)) return decision()
+    if (pendingCrown(s)) return decision()
     const won = b.end === 'won'
     dialog(
       b.m.title,
@@ -887,9 +999,9 @@ function frame(now) {
         '</p><p>' +
         (won && !s.post
           ? '<strong>' +
-            discovery(s.n - 1) +
+            discovery(s.lastPage) +
             '</strong></p><p>' +
-            mission(s.n).story
+            mission(missionId(s)).story
           : won
             ? 'A seguir • ' + stages[s.post] + ' — ' + tasks[b.m.type]
             : tips[b.type]) +
@@ -930,6 +1042,7 @@ function memory(i, j) {
   talk(i)
 }
 function atHome(i) {
+  music('hearth')
   if (!s.house || s.spouse < 0) return
   const a = cast[s.spouse]
   s.evenings++
@@ -939,7 +1052,7 @@ function atHome(i) {
   dialog(
     'Casa das Hortênsias • ' + a[0],
     domestic[i][0],
-    pic(a[1], 'big') +
+    face(s.spouse, 'big') +
       '<p>' +
       domestic[i][1] +
       '</p><p><em>' +

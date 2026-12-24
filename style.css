@@ -559,3 +559,337 @@ ol {
     max-width: 960px;
   }
 }
+.pic.ally {
+  background-image: url(allies.webp);
+}
+.mapcard {
+  aspect-ratio: 16/9;
+  width: 100%;
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: url(atlas.webp) center/cover;
+  margin-bottom: 12px;
+}
+.port {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-color: #eccf8c99;
+  background: #061923ed;
+  box-shadow: 0 5px 10px #0006;
+  font:
+    600 clamp(12px, 1.7vw, 20px) Georgia,
+    serif;
+  min-width: 18%;
+}
+.port small {
+  display: block;
+  color: var(--mint);
+  font: 11px system-ui;
+}
+.port:disabled {
+  opacity: 0.85;
+}
+.ocean {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 31%,
+    #e1faff33 49%,
+    transparent 55%
+  );
+  background-size: 240% 100%;
+  animation: sun 11s infinite linear;
+}
+@keyframes sun {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -80% 0;
+  }
+}
+.view {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+#field {
+  display: block;
+  width: 100%;
+  touch-action: none;
+  cursor: crosshair;
+  image-rendering: pixelated;
+}
+.hudfield {
+  margin: 12px 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 14px;
+}
+@media (max-width: 640px) {
+  .port {
+    padding: 7px;
+  }
+  .port small {
+    font-size: 9px;
+  }
+}
+@media (orientation: landscape) and (max-height: 530px) {
+  .wrap:has(#field) {
+    padding: 0;
+    width: 100%;
+    overflow: hidden;
+    height: 100dvh;
+  }
+  .wrap:has(#field) header {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    right: 0;
+  }
+  .wrap:has(#field) header > div,
+  .wrap:has(#field) > p {
+    display: none;
+  }
+  #field {
+    width: auto;
+    height: 100dvh;
+    margin: auto;
+  }
+  .hudfield {
+    position: absolute;
+    bottom: 0;
+    left: 5%;
+    background: #091c2aca;
+  }
+}
+.film {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #020c12;
+}
+.film canvas {
+  width: min(100vw, 177.78dvh);
+  image-rendering: pixelated;
+}
+.subtitle {
+  position: absolute;
+  bottom: 10%;
+  font: clamp(19px, 2.4vw, 36px) Georgia;
+  text-align: center;
+  max-width: 88%;
+  text-shadow: 0 2px 6px #000;
+}
+.skip {
+  position: absolute;
+  right: 3%;
+  top: 3%;
+  display: flex;
+  gap: 8px;
+}
+.title .stack button.sound {
+  background: transparent;
+  border-color: transparent;
+  color: var(--mint);
+  font-size: 13px;
+  padding: 5px;
+}
+.title > div,
+.panel,
+.scene,
+.card:not(.scene) {
+  animation: enter 0.36s both;
+}
+@keyframes enter {
+  from {
+    opacity: 0.1;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.scene,
+.title {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+}
+.scene:before,
+.title:before,
+.scene:after,
+.title:after {
+  content: '';
+  position: absolute;
+  inset: -20%;
+  z-index: -1;
+  background-image:
+    radial-gradient(#fff4b8 1px, transparent 2px),
+    radial-gradient(#ebad4691 2px, transparent 3px);
+  background-size:
+    97px 143px,
+    173px 153px;
+  animation: motes 14s linear infinite;
+  pointer-events: none;
+}
+.scene:after,
+.title:after {
+  animation-delay: -7s;
+  animation-duration: 21s;
+  transform: scale(0.76);
+}
+@keyframes motes {
+  0% {
+    opacity: 0;
+    translate: 0 10%;
+  }
+  45% {
+    opacity: 0.62;
+  }
+  100% {
+    opacity: 0;
+    translate: 6% -12%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  :before,
+  :after {
+    animation: none !important;
+  }
+}
+@media (pointer: coarse), (max-width: 780px) {
+  .actions {
+    grid-template-columns: 90px repeat(4, minmax(0, 1fr));
+    padding: 6px 4px;
+    gap: 4px;
+  }
+  .actions button {
+    overflow-wrap: anywhere;
+  }
+  #stick {
+    width: 86px;
+    height: 86px;
+  }
+  #stick i {
+    inset: 26px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .actions button {
+    width: 62px;
+    min-height: 43px;
+  }
+  .actions {
+    display: flex;
+  }
+  #stick {
+    width: 77px;
+    height: 77px;
+  }
+  .actions button {
+    font-size: 10px;
+  }
+}
+@media (min-width: 781px) {
+  .actions button {
+    font-size: 12px;
+    padding: 6px 9px;
+  }
+}
+
+@media (max-height: 540px) and (orientation: landscape) and (min-width: 560px) {
+  .arena {
+    align-items: center;
+  }
+  .arena canvas {
+    width: min(calc(100vw - 270px), calc((100dvh - 62px) * 1.421));
+    height: auto;
+    margin-right: 36px;
+  }
+  .arena .actions {
+    display: grid;
+    grid-template-columns: repeat(2, 70px);
+    width: 150px;
+    top: 48%;
+    right: 5px;
+    bottom: auto;
+    transform: translateY(-40%);
+    gap: 6px;
+    padding: 0;
+  }
+  .arena #stick {
+    display: block;
+    position: fixed;
+    right: calc(100vw - 100px);
+    bottom: 8px;
+    width: 87px;
+    height: 87px;
+  }
+  .arena .actions button {
+    width: auto;
+    font-size: 11px;
+    line-height: 1.2;
+    min-height: clamp(40px, 14dvh, 64px);
+    padding: 6px 3px;
+    overflow-wrap: normal;
+  }
+  .arena .actions button:first-of-type {
+    grid-column: span 2;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .title {
+    align-items: center;
+  }
+  .title h1 {
+    font-size: clamp(36px, 11dvh, 58px);
+  }
+  .title .stack {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: min(415px, 70vw);
+    gap: 6px;
+  }
+  .title .stack button {
+    font-size: 13px;
+    padding: 7px;
+  }
+  .title .eyebrow {
+    margin: 0;
+  }
+}
+
+.scene.panorama {
+  background-image:
+    linear-gradient(0deg, #061724 1%, #051524b2 25%, transparent 70%),
+    url(regions.webp);
+  background-size:
+    100% 100%,
+    200% 300%;
+  background-position:
+    center,
+    var(--h) var(--v);
+  aspect-ratio: 1.58;
+  min-height: 290px;
+}
+.scene h2 {
+  text-shadow: 0 2px 10px #020b1a;
+}
+@media (max-width: 575px) {
+  .scene.panorama {
+    aspect-ratio: auto;
+    min-height: 260px;
+  }
+  .scene.panorama button {
+    font-size: 13px;
+    padding: 10px;
+  }
+}

@@ -17,6 +17,10 @@ Comece com **Nova jornada**, escolha uma classe e recrute Lia e Bento. Depois da
 | WASD ou setas | Mover |
 | Espaço segurado | Atacar o alvo mais próximo ao alcance |
 | Q / E | Técnica / especial |
+| R | Técnica selecionada em Talentos |
+| G | Aparar no instante do impacto |
+| Clique ou toque em um inimigo | Marcar alvo ou cancelar a marca |
+| F | Interagir durante a exploração |
 | Shift | Esquivar na direção do movimento |
 | H | Usar erva |
 | Esc | Pausar ou retomar |
@@ -27,9 +31,19 @@ No celular, arraste o controle circular com uma mão e pressione as ações com 
 
 - Há 36 capítulos, cada um com seis missões e uma descoberta por missão. Cada missão tem seis postos com mapas gerados por semente. A primeira tem três ondas por posto. Nas demais, após a terceira onda, o grupo se recupera parcialmente e o objetivo pode mudar.
 - Os seis tipos de objetivo reaparecem com combinações de terreno, tropas, perigos regionais e comandantes. Destrua cristais, liberte cativos, mantenha círculos livres de adversários, enfrente patrulhas, ative selos na ordem ou derrote a guarda. Os seis decretos dos palácios mudam o epílogo.
-- Há nove classes, dois ramos de talentos por classe, nove aliados com histórias próprias e cinco romances. Leve um aliado para ganhar vínculo, converse no acampamento e complete as três cenas. Existem encontros aos 8, 12 e 16 pontos de vínculo, com gastos de ervas. O desfecho pessoal aparece aos 25. Depois de três encontros e com uma casa mobiliada comprada por 680 de ouro, é possível casar.
+- Há nove classes, dois ramos de talentos por classe, 18 aliados com histórias próprias e 11 romances. Leve um aliado para ganhar vínculo, converse no acampamento e complete as três cenas. Existem encontros aos 8, 12 e 16 pontos de vínculo, com gastos de ervas. O desfecho pessoal aparece aos 25. Depois de três encontros e com uma casa mobiliada comprada por 680 de ouro, é possível casar.
 - A casa é uma cena interativa por menus. Descansar aumenta a vida por três postos ou seis com o cônjuge. O ciclo de luz, a caça de lebres pelos lobos e a regeneração das plantas afetam os campos. Cada reino guarda suas populações durante a partida.
 - A partida é salva no armazenamento do navegador ao completar um posto e ao fazer alterações no acampamento. Fechar no meio da batalha reinicia aquele posto. Antes de trocar de navegador, mover o arquivo, limpar os dados ou iniciar outra jornada, use **Opções → Exportar partida**. Importe o JSON na tela inicial.
+
+## Edição Marés Livres
+
+Abra o **Mapa** para viajar livremente entre os cinco primeiros reinos. Cada um guarda sua posição na campanha. Aurora fica disponível depois de resolver os cinco decretos. É possível explorar novamente territórios já concluídos. Saves da primeira versão são migrados na leitura.
+
+- **Explorar** permite caminhar pelo campo com as teclas ou tocar no destino. Procure os viajantes verdes no minimapa. Use F ou Interagir junto deles para recrutar os nove novos personagens. A pousada, a fonte, os mensageiros e as relíquias ficam nos campos.
+- **Ordens** define a formação dos aliados e permite enviar reservas para buscar ervas, fazer escolta ou treinar. Quem está em tarefa retorna após três postos.
+- **Notícias** acompanha a caravana, as propostas dos moradores e as entregas. Cada posto avança os pedidos de ajuda. Se o grupo não responder, os moradores agem. As escolhas mudam a vegetação, os recursos e o prestígio. A caravana e o prestígio local reduzem os preços.
+- **Talentos** permite escolher entre duas técnicas adicionais por classe. Para aparar, use G nos 420 ms anteriores ao impacto. Um aparo correto reduz a recarga da habilidade de R. O quarto golpe de uma sequência recebe bônus.
+- A abertura pode ser pulada ou revista pelo menu. A reprodução de áudio começa após uma interação. Há trilhas instrumentais para a jornada, as explorações e o lar. Ajuste o volume em Opções.
 
 ## Testes
 
@@ -40,20 +54,6 @@ CLASS=2 DT=0.016666666666666666 node test.cjs --full
 ```
 
 O primeiro comando verifica regras e joga doze postos. O modo completo executa a simulação de combate até o último decreto. O agente de teste leva Lia e Bento, recruta Íris assim que possível, compra melhorias, investe pontos e envia comandos ao motor. Uma derrota ou um posto acima de 240 segundos interrompe o teste. Os índices de classe vão de 0 a 8 na ordem abaixo.
-
-| Classe | Tempo simulado em horas | Postos vencidos |
-| --- | ---: | ---: |
-| Sentinela | 30,72 | 1.296 |
-| Patrulheira | 19,65 | 1.296 |
-| Arcanista | 19,18 | 1.296 |
-| Duelista | 23,55 | 1.296 |
-| Oráculo | 26,71 | 1.296 |
-| Druida | 23,49 | 1.296 |
-| Bárbaro | 29,21 | 1.296 |
-| Bruxa | 21,48 | 1.296 |
-| Lanceiro | 22,20 | 1.296 |
-
-Os valores representam tempo do motor com passos de 50 ms e a estratégia descrita acima. Excluem menus e leitura. Uma pessoa com outras táticas pode terminar antes ou depois. Não há trava de tempo nem garantia de duração mínima.
 
 Para os testes de interface com Python e Playwright, execute os comandos abaixo. A variável opcional `CHROMIUM` aponta para um executável local. A variável `GAME` permite testar o HTML portátil.
 
@@ -72,5 +72,12 @@ O teste de interface usa resoluções de computador e celular, verifica navegaç
 - `paint.js` desenha mapas, personagens e efeitos no Canvas.
 - `game.js` controla menus, comandos, partida salva e o ciclo de animação.
 - `style.css` define a apresentação responsiva. As imagens WebP locais contêm a capa, os retratos, a casa e o acampamento.
- 
-Em uma verificação extra da Arcanista com passo de 1/60 s, a simulação concluiu os 1.296 postos em 18,87 horas de combate.
+
+
+### Validação adicional
+
+Execute `node routes.cjs` para validar 120 ordens de decretos, migração dos pontos de progresso, habilidades, vínculos e ordens. O teste de rotas avança os postos diretamente para conferir as transições. Execute `python world_test.py` para testar as viagens em três resoluções no navegador. Use `python endurance.py 120` para percorrer o jogo em tempo real durante 120 segundos.
+
+O comando `node matrix.cjs` executa campanhas completas com 54 combinações de classe, técnica e formação. Gera registros JSONL. O tempo é do motor, com um agente seguindo uma estratégia fixa. A duração varia conforme as escolhas e a habilidade do jogador.
+
+Os arquivos world.js e media.js cuidam dos campos, do mapa, da abertura e do áudio. A arte e as faixas foram criadas para o projeto com ferramentas generativas. Os arquivos privados de continuação do áudio ficam fora do repositório.

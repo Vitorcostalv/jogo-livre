@@ -19,7 +19,7 @@ with sync_playwright() as w:
    if mobile:page.get_by_text(t,exact=True).tap()
    else:page.get_by_text(t,exact=True).click()
   try:
-   shot('title');click('Nova jornada');shot('class');click('Arcanista');click('Iniciar aventura');click('Encontrar Lia e Bento')
+   shot('title');click('Nova jornada');shot('class');click('Arcanista');click('Iniciar aventura');click('Pular abertura');click('Encontrar Lia e Bento')
    for i in range(2):page.get_by_text('Recrutar',exact=True).first.click()
    click('Jornada');shot('camp');click('Partir para o posto 1');click('Lutar')
    if mobile:
@@ -47,7 +47,7 @@ with sync_playwright() as w:
    click('Pedir em casamento');click('Entrar');click('Descansar');shot('house')
    assert page.evaluate('s.spouse===0&&s.feast===6')
    click('Ler na varanda');click('Voltar para casa')
-   page.evaluate('s.n=215;s.post=5;s.choices=[0,1,0,1,0];camp();play()')
+   page.evaluate('s.n=215;s.lastPage=214;s.post=5;s.choices=[0,1,0,1,0];s.tracks=[216,216,216,216,216,215];s.where=5;s.reigns=[0,1,2,3,4];camp();play()')
    shot('royal');click('Enfrentar');page.wait_for_timeout(250);shot('final')
    page.evaluate("b.wave=b.maxWaves;b.enemies=[]")
    page.get_by_text('Apagar o farol',exact=False).click();click('Continuar');click('Voltar ao acampamento');click('Ver final')

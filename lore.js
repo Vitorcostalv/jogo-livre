@@ -539,3 +539,304 @@ const vows = [
   'Se eu soltar essas vozes agora, qual delas ainda vai chamar pelo meu nome?',
   'Trouxe pão para nós dois. Antes de comer, preciso saber se desta vez você vai ficar até o fim.',
 ]
+
+// Viajantes que podem ser encontrados explorando os reinos.
+cast.push(
+  [
+    'Dália',
+    0,
+    true,
+    'As nove pontes',
+    'Eu cobrava o pedágio em nove pontes. Um dia a água levou oito, e o capitão mandou cobrar nove vezes na última.',
+    'Desmontei a guarita para fazer uma balsa. O capitão foi o primeiro a subir nela, escondido sob uma capa de lona.',
+    'Construímos uma ponte sem cancela. Na entrada gravei o nome de cada pessoa que ajudou a levantar as vigas.',
+    'Uma noite inteira sem vigília e eu ainda quero ficar acordada. Fica aqui comigo?',
+    'A ponte range quando o vento vira. Gosto de ouvir esse som ao seu lado.',
+  ],
+  [
+    'Juno',
+    1,
+    false,
+    'Três pegadas',
+    'Caço uma loba de três patas desde que minha filha desapareceu na serra.',
+    'A loba não arrastava uma presa. Puxava um trenó. Achei o cachecol da minha filha amarrado nele.',
+    'Encontrei as duas no abrigo. A menina tem agora uma companheira e eu passei de caçador a cozinheiro de lobos.',
+  ],
+  [
+    'Samir',
+    2,
+    true,
+    'O céu no bolso',
+    'Aprendi a guardar uma tempestade numa garrafa. Devia ter aprendido a tirá-la antes de vender a primeira.',
+    'Um rapaz abriu a tampa no deserto. Hoje o oásis não para de crescer e a areia começou a afundar.',
+    'Fizemos canais até as hortas. Pela primeira vez minha família colheu melões no verão.',
+    'Guardei um céu estrelado para a nossa noite. Posso abrir?',
+    'Não tem feitiço aqui. Essas estrelas são todas nossas.',
+  ],
+  [
+    'Rosa',
+    3,
+    true,
+    'A dança das facas',
+    'Eu e minha irmã nos apresentávamos na feira. Ela sumiu antes do último número e todo mundo achou que fazia parte.',
+    'Reconheci o desenho dela nos cartazes da rebelião. Escondeu a hora e o lugar do encontro no padrão das flores.',
+    'Ontem dividimos o palco de novo. Desta vez, ao cair o pano, ficamos as duas para ouvir os aplausos.',
+    'Agora que o público foi embora, quero dançar com você sem precisar contar os passos.',
+    'Deixei uma rosa no seu livro. Marquei a página daquele beijo.',
+  ],
+  [
+    'Ansel',
+    4,
+    false,
+    'A botica vazia',
+    'Fiquei conhecido por curar febres. A verdade é que a água do poço de cima era limpa.',
+    'O dono do poço descobriu e pôs uma grade na entrada. Estamos cavando do lado de fora.',
+    'A praça tem uma fonte. Fechei a botica e abri uma escola de encanadores.',
+  ],
+  [
+    'Téo',
+    5,
+    false,
+    'O sono do urso',
+    'Meu mestre virou urso no outono. Era para ter voltado na primavera.',
+    'O encontrei ensinando dois filhotes a pescar. Levantou uma pata pedindo mais um ano.',
+    'Hoje os três vieram comer minhas frutas. Acho que consigo administrar o bosque sozinho.',
+  ],
+  [
+    'Maíra',
+    6,
+    true,
+    'Olho da tormenta',
+    'Perdi um olho no primeiro naufrágio e o navio no segundo. Agora os marinheiros querem que eu volte ao leme.',
+    'Achei meu velho diário na praia. As correntes mudam de sentido a cada badalada do farol.',
+    'Fizemos a travessia sem perder um remo. Escrevi meu nome na proa e os nomes dos mortos na vela.',
+    'Algumas viagens começam em terra firme. A minha começou quando você sentou ao meu lado.',
+    'Hoje a maré ajuda. Vou buscar peixe para o jantar.',
+  ],
+  [
+    'Silas',
+    7,
+    true,
+    'O pássaro de tinta',
+    'Meus desenhos ganham vida até a tinta secar. Fiz uma andorinha e ela nunca voltou.',
+    'Toda noite chove sobre a mesma janela. A andorinha encontrou um jeito de continuar viva.',
+    'Abri o tinteiro à beira do lago. Há um bando inteiro voando sobre os juncos.',
+    'Posso desenhar nós dois? Desta vez vou usar carvão. Quero que a lembrança fique.',
+    'Tem tinta no seu nariz. Vem cá, deixa eu limpar.',
+  ],
+  [
+    'Yuna',
+    8,
+    true,
+    'A lança partida',
+    'Minha lança foi feita com duas metades. Uma era da guarda, a outra de quem tentou derrubar os portões.',
+    'Descobri que os dois soldados eram meus avós. Guardaram a história em lados opostos de uma tapeçaria.',
+    'Costurei as duas partes no estandarte da vila. Nunca vi tanta gente chorar por um pedaço de pano.',
+    'Você é a primeira pessoa diante de quem eu consigo largar a guarda.',
+    'Hoje eu fico com a louça se você cuidar da sobremesa.',
+  ],
+)
+Object.assign(outings, {
+  9: [
+    'Vocês atravessam a nova ponte de mãos dadas. Dália insiste que a vista é melhor no meio.',
+    'Dália te ensina a dar um nó de marinheiro. Quando você acerta, ela beija sua mão.',
+  ],
+  11: [
+    'Samir desenha constelações no vapor da janela. A última tem seu nome.',
+    'Vocês se escondem da chuva na mesma tenda. Samir admite que esqueceu como parar a tempestade.',
+  ],
+  12: [
+    'Rosa rouba uma maçã do seu bolso e devolve duas.',
+    'Vocês treinam uma valsa num piso que range e riem toda vez que ele marca o tempo errado.',
+  ],
+  15: [
+    'Maíra te leva até a proa de um navio encalhado para assistir ao pôr do sol.',
+    'Vocês trocam bilhetes em garrafas amarradas ao mesmo barbante.',
+  ],
+  16: [
+    'Silas desenha um peixe na toalha. Vocês precisam correr para impedir que ele caia da mesa.',
+    'Vocês pintam o mesmo céu em lados diferentes de uma folha fina. As estrelas se misturam.',
+  ],
+  17: [
+    'Yuna convida você para conhecer o tear da avó. Levam a tarde inteira para terminar um lenço.',
+    'Vocês dividem um guarda-chuva pequeno. Quando a chuva acaba, ninguém pensa em fechar.',
+  ],
+})
+keepsakes.push(
+  'Tábua da ponte',
+  'Cachecol azul',
+  'Estrela de vidro',
+  'Rosa de pano',
+  'Caneca da fonte',
+  'Pote de mel',
+  'Bússola da capitã',
+  'Pena de tinta',
+  'Lenço bordado',
+)
+personal.push(
+  [
+    'A ponte está pronta. Dália pergunta quem deve cuidar dela.',
+    'Criar uma cooperativa',
+    'Montar uma escola de carpintaria',
+  ],
+  [
+    'Juno quer proteger as tocas durante o inverno.',
+    'Demarcar uma reserva',
+    'Treinar guardas florestais',
+  ],
+  [
+    'O canal de Samir chegou à última duna.',
+    'Plantar um pomar',
+    'Abrir uma cisterna pública',
+  ],
+  [
+    'Rosa tem dinheiro para mais uma estreia.',
+    'Pagar a turnê das irmãs',
+    'Financiar o teatro das crianças',
+  ],
+  [
+    'A vila vizinha manda pedir ajuda.',
+    'Enviar os aprendizes',
+    'Emprestar as ferramentas',
+  ],
+  [
+    'Téo recebeu dois filhotes perdidos.',
+    'Procurar a família',
+    'Criar um refúgio',
+  ],
+  [
+    'Maíra oferece o leme por uma manhã.',
+    'Tomar a rota das ilhas',
+    'Buscar os barcos perdidos',
+  ],
+  [
+    'Silas abre o último frasco de tinta.',
+    'Ilustrar um livro',
+    'Pintar o teto do abrigo',
+  ],
+  [
+    'Yuna encontrou o tear dos avós.',
+    'Tecer uma bandeira',
+    'Fazer mantas para o inverno',
+  ],
+)
+
+// Dois estilos ativos por classe, alternáveis no acampamento.
+const arts = [
+  [
+    ['Égide', 'O grupo ganha proteção por 2 s.'],
+    ['Martelo', 'Atordoa inimigos em volta e quebra a formação.'],
+  ],
+  [
+    ['Armadilha', 'Prende e envenena inimigos junto ao alvo.'],
+    ['Rajada', 'Dispara uma flecha em até cinco oponentes.'],
+  ],
+  [
+    ['Cometa', 'Uma estrela cai no alvo após um breve aviso.'],
+    ['Dobra', 'Troca de posição com o alvo e congela os inimigos.'],
+  ],
+  [
+    ['Execução', 'Um golpe mais forte contra alvos feridos.'],
+    ['Fumaça', 'Confunde inimigos e recarrega a esquiva.'],
+  ],
+  [
+    ['Vigília', 'Restaura um aliado caído ou cura o mais ferido.'],
+    ['Aurora', 'Três pulsos de luz curam e ferem em área.'],
+  ],
+  [
+    ['Silveira', 'Raízes prendem os inimigos no campo.'],
+    ['Primavera', 'O chão floresce e cura o grupo por seis pulsos.'],
+  ],
+  [
+    ['Ruptura', 'Uma onda de impacto arremessa inimigos.'],
+    ['Frenesi', 'Acelera ataques básicos por seis segundos.'],
+  ],
+  [
+    ['Vínculo', 'Rouba vida de adversários próximos.'],
+    ['Praga', 'A maldição contamina o grupo de inimigos.'],
+  ],
+  [
+    ['Arpão', 'Puxa um adversário até você e o imobiliza.'],
+    ['Muralha de aço', 'Protege a linha e empurra invasores.'],
+  ],
+]
+
+// Acontecimentos regionais. Os moradores também decidem quando o grupo viaja.
+const localNews = [
+  [
+    'O pomar se moveu',
+    'Durante a noite, as raízes atravessaram a estrada. A moleira quer abrir uma passagem, mas os guardas temem perder a colheita.',
+    'Construir um passadiço',
+    'Colher antes de abrir a trilha',
+    'As árvores tomaram a estrada. Uma caravana desviou pelo sul.',
+  ],
+  [
+    'Farol apagado',
+    'A luz do porto se apagou. Uma flotilha vem se aproximando no escuro. Um barqueiro pede ajuda.',
+    'Enviar lampiões pela orla',
+    'Alugar o último barco',
+    'Os pescadores usaram a própria carga como sinal e perderam a mercadoria.',
+  ],
+  [
+    'O sal da nascente',
+    'Uma mina desabou e mudou o caminho da água. A guilda ofereceu uma recompensa por uma amostra rara.',
+    'Levar água às casas',
+    'Vender uma amostra à guilda',
+    'O canal foi fechado. A aldeia distribuiu suas últimas reservas.',
+  ],
+  [
+    'O inverno do cervo',
+    'Os caçadores encontraram o último rebanho da estação junto às despensas. Dar passagem aos animais exige desmontar parte da cerca.',
+    'Abrir um corredor',
+    'Negociar com os caçadores',
+    'Os guardas mantiveram a cerca e o rebanho migrou para o sul.',
+  ],
+  [
+    'O baile dos ausentes',
+    'A praça alagou e os atores estão sem palco. O príncipe quer comprar todas as máscaras para um baile em segredo.',
+    'Montar o palco na estalagem',
+    'Leiloar as máscaras',
+    'Os atores foram embora. O teatro se transformou em abrigo.',
+  ],
+  [
+    'A última lanterna',
+    'Os moradores criaram uma lanterna para cada nome esquecido. A torre cobra um imposto pelo uso da luz.',
+    'Dividir as lanternas',
+    'Vender o projeto aos faroleiros',
+    'As lanternas foram soltas de madrugada. O céu amanheceu dourado.',
+  ],
+]
+const regionGift = [
+  'Favo de Valverde',
+  'Concha de Salmar',
+  'Frasco de Candeia',
+  'Manta de Nevária',
+  'Máscara de Amaranto',
+  'Medalha de Aurora',
+]
+const pilgrim = [
+  [
+    'O caminho do pomar',
+    'Uma criança pede que leve um punhado de sementes até o porto, para que o cheiro de casa acompanhe os barcos.',
+  ],
+  [
+    'Sinos no deserto',
+    'Os pescadores querem trocar sal por cobre. Encontre a caravana em Candeia antes da próxima chuva.',
+  ],
+  [
+    'A brasa azul',
+    'A forja guardou uma brasa que não apaga. Leve-a ao abrigo na neve.',
+  ],
+  [
+    'Penas no gelo',
+    'Um pássaro perdido traz a cor do pântano nas penas. Leve sua mensagem aos atores de Amaranto.',
+  ],
+  [
+    'Último aplauso',
+    'A companhia preparou uma homenagem para a moleira. Entregue as máscaras no pomar de Valverde.',
+  ],
+  [
+    'Despedida da torre',
+    'Os faroleiros prepararam cartas de agradecimento às famílias de Salmar. Leve as últimas ao porto.',
+  ],
+]
